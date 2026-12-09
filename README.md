@@ -2,7 +2,7 @@
 
 A small web app for converting documents with Microsoft MarkItDown.
 
-[Use the live converter](https://document-to-markdown.onrender.com/)
+[Document Converter Link](https://document-to-markdown.onrender.com/)
 
 ## Run locally
 
