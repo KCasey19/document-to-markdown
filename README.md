@@ -21,4 +21,19 @@ Open http://localhost:3000 and choose or drop a document. The page converts and 
 
 When the browser allows a native save dialog from the upload interaction, choose a folder there. To get a folder prompt for regular downloads too, enable the option to ask where to save each download in your browser settings.
 
-The app accepts PDF, DOCX, PPTX, XLSX, XLS, CSV, TXT, and HTML files up to 25 MB. Conversion runs on the app server. Image-only PDFs may require OCR before upload.
+## Supported uploads
+
+Uploads are limited to 25 MB.
+
+| Format | Extensions |
+| --- | --- |
+| PDF and Office | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.xls` |
+| Outlook and ebooks | `.msg`, `.epub` |
+| Archives | `.zip` |
+| Web pages and feeds | `.html`, `.htm`, `.xml`, `.rss`, `.atom` |
+| Text and data | `.csv`, `.txt`, `.text`, `.md`, `.markdown`, `.json`, `.jsonl` |
+| Jupyter notebooks | `.ipynb` |
+| Image metadata | `.jpg`, `.jpeg`, `.png` |
+| Audio and MP4 metadata | `.wav`, `.mp3`, `.m4a`, `.mp4` |
+
+Install ExifTool for image and audio metadata when running locally. The Docker image includes it. Conversion runs on the app server. This upload tool extracts embedded metadata from media. Image captioning, speech transcription, YouTube links, and Azure integrations require separate setup. Scanned PDFs may require OCR before upload.

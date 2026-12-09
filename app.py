@@ -2,14 +2,25 @@ from io import BytesIO
 from pathlib import Path
 
 from flask import Flask, jsonify, request
-from markitdown import MarkItDown, StreamInfo
+from markitdown import ArchiveLimits, MarkItDown, StreamInfo
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__, static_url_path="/static")
 MAX_FILE_SIZE = 25 * 1024 * 1024
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_SIZE + 64 * 1024
-SUPPORTED = (".pdf", ".docx", ".pptx", ".xlsx", ".xls", ".csv", ".txt", ".html", ".htm")
+SUPPORTED = (
+    ".pdf", ".docx", ".pptx", ".xlsx", ".xls", ".msg", ".epub", ".zip",
+    ".html", ".htm", ".csv", ".txt", ".text", ".md", ".markdown",
+    ".json", ".jsonl", ".xml", ".rss", ".atom", ".ipynb",
+    ".jpg", ".jpeg", ".png", ".wav", ".mp3", ".m4a", ".mp4",
+)
+ARCHIVE_LIMITS = ArchiveLimits(
+    max_member_bytes=25 * 1024 * 1024,
+    max_total_bytes=32 * 1024 * 1024,
+    max_entries=1000,
+    max_depth=4,
+)
 
 
 @app.get("/")
@@ -41,15 +52,22 @@ def convert():
     uploaded.stream.seek(0)
 
     try:
-        result = MarkItDown(enable_plugins=False).convert_stream(
-            BytesIO(uploaded.read()), stream_info=StreamInfo(extension=extension)
+        result = MarkItDown(
+            enable_plugins=False, archive_limits=ARCHIVE_LIMITS
+        ).convert_stream(
+            BytesIO(uploaded.read()),
+            stream_info=StreamInfo(
+                extension=extension,
+                filename=filename,
+                mimetype="text/xml" if extension in {".xml", ".rss", ".atom"} else None,
+            ),
         )
     except Exception:
         app.logger.exception("MarkItDown conversion failed for %s", extension)
         return jsonify(error="Could not read this file. Check that it opens and is not password protected."), 422
 
     if not result.markdown.strip():
-        return jsonify(error="No text could be extracted. A scanned PDF may need OCR first."), 422
+        return jsonify(error="No text or supported metadata could be extracted. Scanned PDFs may need OCR first."), 422
 
     output = secure_filename(Path(filename).stem) or "document"
     response = jsonify(markdown=result.markdown, filename=f"{output}.md")

@@ -16,7 +16,7 @@
         <button id="theme" type="button">Light mode</button>
       </div>
       <h1>Document to<br><em>Markdown.</em></h1>
-      <p>Choose or drop a document to convert it and download the <code>.md</code> file automatically.</p>
+      <p>Choose or drop a file to convert it and download the <code>.md</code> file automatically.</p>
     </header>
 
     <section class="card" aria-label="Document converter">
@@ -25,10 +25,11 @@
           <span class="upload-icon" aria-hidden="true">↑</span>
           <strong id="file-label">Drop a file here</strong>
           <span class="browse">Browse files</span>
-          <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.html,.htm" aria-describedby="formats">
+          <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.msg,.epub,.zip,.html,.htm,.csv,.txt,.text,.md,.markdown,.json,.jsonl,.xml,.rss,.atom,.ipynb,.jpg,.jpeg,.png,.wav,.mp3,.m4a,.mp4" aria-describedby="formats">
         </label>
-        <p class="formats" id="formats">PDF, Word, PowerPoint, Excel, CSV, TXT, HTML · Up to 25 MB</p>
+        <p class="formats" id="formats">PDF, Word, PowerPoint, Excel, Outlook, EPUB, ZIP, HTML, text, notebooks, images, and audio · Up to 25 MB</p>
       </div>
+      <p class="formats">Images and audio export embedded metadata.</p>
       <p id="save-help">For a folder prompt on automatic downloads, turn on “Ask where to save each file” in your browser’s download settings.</p>
       <p id="status" role="status" hidden></p>
       <section id="result" aria-label="Converted Markdown" hidden>
