@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: document-to-markdown
+    runtime: docker
+    plan: free
+    healthCheckPath: /

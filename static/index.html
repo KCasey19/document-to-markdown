@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151b18">
+  <title>Document to Markdown</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="topbar">
+        <div class="brand"><span class="mark" aria-hidden="true">M↓</span> MarkItDown</div>
+        <button id="theme" type="button">Light mode</button>
+      </div>
+      <h1>Document to<br><em>Markdown.</em></h1>
+      <p>Choose or drop a document to convert it and download the <code>.md</code> file automatically.</p>
+    </header>
+
+    <section class="card" aria-label="Document converter">
+      <div id="converter">
+        <label class="drop" for="file">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <strong id="file-label">Drop a file here</strong>
+          <span class="browse">Browse files</span>
+          <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.html,.htm" aria-describedby="formats">
+        </label>
+        <p class="formats" id="formats">PDF, Word, PowerPoint, Excel, CSV, TXT, HTML · Up to 25 MB</p>
+      </div>
+      <p id="save-help">For a folder prompt on automatic downloads, turn on “Ask where to save each file” in your browser’s download settings.</p>
+      <p id="status" role="status" hidden></p>
+      <section id="result" aria-label="Converted Markdown" hidden>
+        <div class="result-heading">
+          <div>
+            <h2>Markdown ready</h2>
+            <p id="output-name"></p>
+          </div>
+        </div>
+        <details>
+          <summary>Preview Markdown</summary>
+          <pre id="preview" tabindex="0"></pre>
+        </details>
+      </section>
+    </section>
+    <footer>Powered by <a href="https://github.com/microsoft/markitdown">Microsoft MarkItDown</a></footer>
+  </main>
+</body>
+</html>
