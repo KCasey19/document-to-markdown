@@ -48,6 +48,15 @@ header p { max-width: 32rem; line-height: 1.6; color: var(--muted); }
 #file-label, #output-name { overflow-wrap: anywhere; }
 .formats, footer, #output-name, #save-help { color: var(--muted); font-size: .875rem; line-height: 1.5; }
 .formats { margin: .8rem 0 0; }
+#formats-title { color: var(--green); }
+.format-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .6rem 1rem;
+  margin: .5rem 0 0;
+}
+.format-list dt { font-weight: 650; }
+.format-list dd { margin: 0; }
 #save-help { margin: .7rem 0 0; }
 #theme { background: var(--surface); color: var(--green); border: 1px solid var(--border); border-radius: .6rem; padding: .5rem .75rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
 #theme:hover { background: var(--drop-hover); }

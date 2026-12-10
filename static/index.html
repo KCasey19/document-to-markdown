@@ -25,11 +25,22 @@
           <span class="upload-icon" aria-hidden="true">↑</span>
           <strong id="file-label">Drop a file here</strong>
           <span class="browse">Browse files</span>
-          <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.msg,.epub,.zip,.html,.htm,.csv,.txt,.text,.md,.markdown,.json,.jsonl,.xml,.rss,.atom,.ipynb,.jpg,.jpeg,.png,.wav,.mp3,.m4a,.mp4" aria-describedby="formats">
+          <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.msg,.epub,.zip,.html,.htm,.csv,.txt,.text,.md,.markdown,.json,.jsonl,.xml,.rss,.atom,.ipynb,.jpg,.jpeg,.png,.wav,.mp3,.m4a,.mp4" aria-describedby="upload-limit">
         </label>
-        <p class="formats" id="formats">PDF, Word, PowerPoint, Excel, Outlook, EPUB, ZIP, HTML, text, notebooks, images, and audio · Up to 25 MB</p>
+        <p class="formats" id="upload-limit">Up to 25 MB per file</p>
       </div>
-      <p class="formats">Images and audio export embedded metadata.</p>
+      <section class="formats" aria-labelledby="formats-title">
+        <h2 id="formats-title">Supported file types</h2>
+        <dl class="format-list">
+          <div><dt>PDF and Office</dt><dd><code>.pdf .docx .pptx .xlsx .xls</code></dd></div>
+          <div><dt>Outlook, ebooks, and archives</dt><dd><code>.msg .epub .zip</code></dd></div>
+          <div><dt>Web pages and feeds</dt><dd><code>.html .htm .xml .rss .atom</code></dd></div>
+          <div><dt>Text and data</dt><dd><code>.csv .txt .text .md .markdown .json .jsonl</code></dd></div>
+          <div><dt>Jupyter notebooks</dt><dd><code>.ipynb</code></dd></div>
+          <div><dt>Images · metadata</dt><dd><code>.jpg .jpeg .png</code></dd></div>
+          <div><dt>Audio and video · metadata</dt><dd><code>.wav .mp3 .m4a .mp4</code></dd></div>
+        </dl>
+      </section>
       <p id="save-help">For a folder prompt on automatic downloads, turn on “Ask where to save each file” in your browser’s download settings.</p>
       <p id="status" role="status" hidden></p>
       <section id="result" aria-label="Converted Markdown" hidden>
