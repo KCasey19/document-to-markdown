@@ -28,7 +28,13 @@
         <input id="file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" hidden>
         <p class="formats" id="upload-limit">Up to 25 MB per file. English OCR reads photos and up to 10 scanned pages per PDF.</p>
       </div>
-      <p class="formats" id="formats-title">Supported files <code>.pdf .jpg .jpeg .png</code></p>
+      <section class="formats" aria-labelledby="formats-title">
+        <h2 id="formats-title">Supported file types</h2>
+        <dl class="format-list">
+          <div><dt>PDF documents</dt><dd><code>.pdf</code></dd></div>
+          <div><dt>JPEG and PNG photos</dt><dd><code>.jpg .jpeg .png</code></dd></div>
+        </dl>
+      </section>
       <p id="save-help">For a folder prompt on automatic downloads, turn on “Ask where to save each file” in your browser’s download settings.</p>
       <p id="status" role="status" hidden></p>
       <section id="result" aria-label="Converted Markdown" hidden>
