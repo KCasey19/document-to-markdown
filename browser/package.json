@@ -1,0 +1,22 @@
+{
+  "name": "document-to-markdown-browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --base=./ && node copy-assets.mjs",
+    "preview": "vite preview",
+    "test": "playwright test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "pdfjs-dist": "5.6.205",
+    "tesseract.js": "7.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "vite": "8.4.2"
+  }
+}

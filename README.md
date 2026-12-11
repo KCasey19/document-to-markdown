@@ -4,6 +4,10 @@ A small web app for converting documents with Microsoft MarkItDown.
 
 [Markdown Converter Link](https://document-to-markdown.onrender.com/)
 
+## Browser edition
+
+The [browser edition](browser/) converts PDFs and JPEG or PNG photos to Markdown on the device. It uses PDF.js and Tesseract.js and is packaged for GitHub Pages. The MarkItDown server edition below supports all 28 upload extensions.
+
 ## Run locally
 
 Requires Python 3.10 or newer.

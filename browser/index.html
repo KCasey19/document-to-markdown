@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151b18">
+  <title>PDF and Photo to Markdown</title>
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="topbar">
+        <div class="brand"><span class="mark" aria-hidden="true">M↓</span> Document to Markdown</div>
+        <button id="theme" type="button">Light mode</button>
+      </div>
+      <h1>Document to<br><em>Markdown.</em></h1>
+      <p>Convert PDFs and photos to Markdown in your browser. Your files stay on this device.</p>
+    </header>
+
+    <section class="card" aria-label="Document converter">
+      <div id="converter">
+        <button class="drop" id="browse-files" type="button" aria-describedby="upload-limit">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <strong id="file-label">Drop a file here</strong>
+          <span class="browse">Browse files</span>
+        </button>
+        <input id="file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" hidden>
+        <p class="formats" id="upload-limit">Up to 25 MB per file. English OCR reads photos and up to 10 scanned pages per PDF.</p>
+      </div>
+      <p class="formats" id="formats-title">Supported files <code>.pdf .jpg .jpeg .png</code></p>
+      <p id="save-help">For a folder prompt on automatic downloads, turn on “Ask where to save each file” in your browser’s download settings.</p>
+      <p id="status" role="status" hidden></p>
+      <section id="result" aria-label="Converted Markdown" hidden>
+        <div class="result-heading">
+          <div>
+            <h2>Markdown ready</h2>
+            <p id="output-name"></p>
+          </div>
+        </div>
+        <details>
+          <summary>Preview Markdown</summary>
+          <pre id="preview" tabindex="0"></pre>
+        </details>
+      </section>
+    </section>
+    <footer>Uses <a href="https://mozilla.github.io/pdf.js/">PDF.js</a> and <a href="https://tesseract.projectnaptha.com/">Tesseract.js</a></footer>
+  </main>
+</body>
+</html>

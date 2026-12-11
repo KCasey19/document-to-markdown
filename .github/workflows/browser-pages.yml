@@ -1,0 +1,60 @@
+name: Browser converter and GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'browser/**'
+      - 'static/converter-ui.js'
+      - 'static/style.css'
+      - '.github/workflows/browser-pages.yml'
+  pull_request:
+    paths:
+      - 'browser/**'
+      - 'static/converter-ui.js'
+      - 'static/style.css'
+      - '.github/workflows/browser-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: browser
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: browser/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build
+      - run: npm test
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: browser/dist
+
+  deploy:
+    needs: browser
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy static site
+        id: deployment
+        uses: actions/deploy-pages@v4
