@@ -20,22 +20,13 @@
 
     <section class="card" aria-label="Document converter">
       <div id="converter">
-        <label class="ocr-language" for="ocr-language">
-          OCR language
-          <select id="ocr-language">
-            <option value="eng">English</option>
-            <option value="chi_tra">Traditional Chinese (繁體中文)</option>
-            <option value="chi_sim">Simplified Chinese (简体中文)</option>
-            <option value="jpn">Japanese (日本語)</option>
-          </select>
-        </label>
         <button class="drop" id="browse-files" type="button" aria-describedby="upload-limit">
           <span class="upload-icon" aria-hidden="true">↑</span>
           <strong id="file-label">Drop a file here</strong>
           <span class="browse">Browse files</span>
         </button>
         <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.msg,.epub,.zip,.html,.htm,.csv,.txt,.text,.md,.markdown,.json,.jsonl,.xml,.rss,.atom,.ipynb,.jpg,.jpeg,.png,.wav,.mp3,.m4a,.mp4" hidden>
-        <p class="formats" id="upload-limit">Up to 25 MB per file. OCR reads photos and up to 10 scanned pages per PDF.</p>
+        <p class="formats" id="upload-limit">Up to 25 MB per file. Automatic OCR reads English, Traditional Chinese, Simplified Chinese, and Japanese in photos and up to 10 scanned pages per PDF.</p>
       </div>
       <section class="formats" aria-labelledby="formats-title">
         <h2 id="formats-title">Supported file types</h2>

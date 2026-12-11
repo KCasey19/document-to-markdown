@@ -71,24 +71,3 @@ summary { color: var(--green); cursor: pointer; }
 pre { max-height: 22rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--drop); border-radius: .6rem; padding: 1rem; }
 footer { margin-top: 1.25rem; }
 a { color: var(--green); text-underline-offset: .18em; }
-
-.ocr-language {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem .75rem;
-  margin-bottom: .8rem;
-  color: var(--muted);
-  font-size: .875rem;
-}
-.ocr-language select {
-  min-height: 2.75rem;
-  max-width: 100%;
-  padding: .4rem .65rem;
-  border: 1px solid var(--border);
-  border-radius: .5rem;
-  background: var(--drop);
-  color: inherit;
-  font: inherit;
-  font-size: 1rem;
-}

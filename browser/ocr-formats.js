@@ -13,11 +13,11 @@ function createCanvas(width, height) {
   return canvas;
 }
 
-async function startOcr(language) {
+async function startOcr() {
   const { createWorker } = await import("tesseract.js");
   const assets = new URL("ocr/", engines).href;
   return new Promise((resolve, reject) => {
-    createWorker(language, 1, {
+    createWorker("eng", 1, {
       workerPath: `${assets}worker.min.js`,
       corePath: assets,
       langPath: assets,
@@ -28,10 +28,25 @@ async function startOcr(language) {
 }
 
 async function recognize(worker, canvas) {
-  return (await worker.recognize(canvas)).data.text.trim();
+  const results = [];
+  for (const languages of ["eng", "chi_tra+eng", "chi_sim+eng", "jpn+eng"]) {
+    await worker.reinitialize(languages);
+    const { data } = await worker.recognize(canvas);
+    const text = data.text.trim();
+    results.push({ text, confidence: text ? data.confidence : -Infinity });
+  }
+
+  const [english, traditionalChinese, simplifiedChinese, japanese] = results;
+  // The Simplified model can substitute simplified forms for traditional glyphs.
+  // Prefer the Traditional model when it finds Han text and the two scores are close.
+  const traditionalMargin = /\p{Script=Han}/u.test(traditionalChinese.text) ? 7 : 0;
+  const chinese = traditionalChinese.confidence + traditionalMargin >= simplifiedChinese.confidence
+    ? traditionalChinese
+    : simplifiedChinese;
+  return [english, chinese, japanese].sort((a, b) => b.confidence - a.confidence)[0].text;
 }
 
-export async function convertPhoto(file, onStatus, language) {
+export async function convertPhoto(file, onStatus) {
   let image;
   try {
     image = await createImageBitmap(file);
@@ -58,8 +73,8 @@ export async function convertPhoto(file, onStatus, language) {
 
   let worker;
   try {
-    onStatus("Loading OCR language model…");
-    worker = await startOcr(language);
+    onStatus("Loading multilingual OCR…");
+    worker = await startOcr();
     onStatus("Reading text from your photo…");
     const text = await recognize(worker, canvas);
     return text ? `${metadata}\n\n## Text from photo\n\n${text}` : metadata;
@@ -69,7 +84,7 @@ export async function convertPhoto(file, onStatus, language) {
   }
 }
 
-export async function convertPdf(file, onStatus, language) {
+export async function convertPdf(file, onStatus) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const pdfAssets = new URL("pdf/", engines).href;
   pdfjs.GlobalWorkerOptions.workerSrc = `${pdfAssets}pdf.worker.min.mjs`;
@@ -104,8 +119,8 @@ export async function convertPdf(file, onStatus, language) {
           throw conversionError("Split this PDF into files with up to 10 scanned pages each.");
         }
         if (!worker) {
-          onStatus("Loading OCR language model…");
-          worker = await startOcr(language);
+          onStatus("Loading multilingual OCR…");
+          worker = await startOcr();
         }
         onStatus(`Reading scanned page ${pageNumber} of ${pdf.numPages}…`);
         const size = page.getViewport({ scale: 1 });
@@ -125,7 +140,7 @@ export async function convertPdf(file, onStatus, language) {
     }
 
     if (!sections.length) {
-      throw conversionError("No text was found in this PDF. Try a clearer scan or a different OCR language.");
+      throw conversionError("No text was found in this PDF. Try a clearer scan.");
     }
     return sections.join("\n\n");
   } catch (error) {

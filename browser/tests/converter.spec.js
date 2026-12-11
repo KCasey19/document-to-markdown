@@ -82,14 +82,24 @@ for (const [language, expected] of [
 ]) {
   for (const extension of ["jpg", "pdf"]) {
     test(`recognizes ${language} in a ${extension} locally`, async ({ page }) => {
-      await page.getByLabel("OCR language").selectOption(language);
       const { markdown, network } = await convertAndDownload(
         page, fixture(`./fixtures/${language}.${extension}`), `${language}.md`
       );
       expect(markdown.replace(/\s/g, "")).toContain(expected);
       const models = network.filter(([, url]) => url.endsWith(".traineddata.gz"));
-      expect(models.map(([, url]) => new URL(url).pathname.split("/").at(-1)))
-        .toEqual([`${language}.traineddata.gz`]);
+      expect(models.map(([, url]) => new URL(url).pathname.split("/").at(-1)).sort())
+        .toEqual(["chi_sim", "chi_tra", "eng", "jpn"].map(model => `${model}.traineddata.gz`));
     });
   }
+}
+
+for (const extension of ["jpg", "pdf"]) {
+  test(`recognizes mixed English and Traditional Chinese in a ${extension}`, async ({ page }) => {
+    await expect(page.getByRole("combobox", { name: "OCR language" })).toHaveCount(0);
+    const { markdown } = await convertAndDownload(
+      page, fixture(`./fixtures/bilingual.${extension}`), "bilingual.md"
+    );
+    expect(markdown).toContain("Coffee Shop");
+    expect(markdown.replace(/\s/g, "")).toContain("繁體中文測試");
+  });
 }

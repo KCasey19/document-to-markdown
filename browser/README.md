@@ -8,10 +8,12 @@ metadata, and mixed PDFs keep their page order and label scanned pages.
 Document layout can differ from the Python MarkItDown edition.
 
 The first OCR conversion may take longer while the browser downloads the
-selected recognition model and WebAssembly engine. GitHub Pages serves those
+multilingual recognition models and WebAssembly engine. GitHub Pages serves those
 assets from the same origin. Conversion does not upload files. The app
 accepts files up to 25 MB, photos up to 32 megapixels, and up to 10 scanned
-pages per PDF. Choose English, Traditional Chinese, Simplified Chinese, or Japanese before selecting a photo or scanned PDF. Selectable PDF text is extracted directly regardless of the OCR setting.
+pages per PDF. OCR automatically chooses a recognition model for each photo
+or scanned page. It supports English alongside Traditional Chinese, Simplified
+Chinese, or Japanese on the same page. Selectable PDF text is extracted directly.
 
 ## Develop and test
 
