@@ -1,9 +1,11 @@
 # Browser converter
 
-This edition runs on GitHub Pages. It converts PDF, JPG, JPEG, and PNG files
-on the device with PDF.js and Tesseract.js. It downloads English OCR results
-as Markdown and reads selectable PDF text directly. Mixed PDFs keep their
-page order and label scanned pages.
+This edition runs on GitHub Pages. It converts the [28 supported upload
+extensions](../README.md#supported-uploads) on the device, including Office
+documents, Outlook messages, EPUBs, ZIPs, feeds, and notebooks. Audio and MP4
+conversion extracts metadata. Photo conversion extracts English text and
+metadata, and mixed PDFs keep their page order and label scanned pages.
+Document layout can differ from the Python MarkItDown edition.
 
 The first OCR conversion may take longer while the browser downloads the
 English recognition model and WebAssembly engine. GitHub Pages serves those
@@ -22,8 +24,8 @@ npm run preview
 ```
 
 Run `npx playwright install chromium webkit` once, then `npm test` after building.
-The browser tests use a GitHub Pages-style URL and check local OCR, PDF
-extraction, project-relative assets, and Markdown downloads.
+The browser tests use a GitHub Pages-style URL and check one fixture per
+supported extension, project-relative assets, and local Markdown downloads.
 
 ## Publish
 

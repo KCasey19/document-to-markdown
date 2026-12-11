@@ -2,9 +2,9 @@
 
 [Open the browser converter on GitHub Pages](https://kcasey19.github.io/document-to-markdown/)
 
-The [browser edition](browser/) converts PDFs and JPEG or PNG photos to Markdown on the device using PDF.js and Tesseract.js.
+The [browser edition](browser/) converts the 28 file extensions listed below to Markdown on the device. PDF.js and Tesseract.js provide PDF extraction and English OCR.
 
-The [MarkItDown server edition](https://document-to-markdown.onrender.com/) supports all 28 upload extensions listed below.
+The [MarkItDown server edition](https://document-to-markdown.onrender.com/) is also available.
 
 ## Run the server edition locally
 

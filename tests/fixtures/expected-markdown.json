@@ -1,0 +1,107 @@
+{
+  ".atom": [
+    "# Fixture Atom Feed",
+    "## Fixture Atom Entry"
+  ],
+  ".csv": [
+    "| Item | Quantity |",
+    "| Apples | 4 |"
+  ],
+  ".docx": [
+    "AutoGen: Enabling Next-Gen LLM Applications"
+  ],
+  ".epub": [
+    "**Title:** Test EPUB Document",
+    "**Authors:** Test Author"
+  ],
+  ".htm": [
+    "# Fixture HTM Heading"
+  ],
+  ".html": [
+    "# Fixture HTML Heading",
+    "Fixture HTML Body"
+  ],
+  ".ipynb": [
+    "# Fixture Notebook Heading"
+  ],
+  ".jpeg": [
+    "ImageSize: 800x220",
+    "## Text from photo",
+    "Coffee Shop",
+    "Total: $9.00"
+  ],
+  ".jpg": [
+    "ImageSize: 800x220",
+    "## Text from photo",
+    "Coffee Shop",
+    "Total: $9.00"
+  ],
+  ".json": [
+    "\"fixture\": \"Fixture JSON Value\""
+  ],
+  ".jsonl": [
+    "\"fixture\": \"Fixture JSON Lines Value\"",
+    "\"fixture\": \"Second line\""
+  ],
+  ".m4a": [
+    "Title: Fixture m4a"
+  ],
+  ".markdown": [
+    "# Fixture Long Markdown Heading"
+  ],
+  ".md": [
+    "# Fixture Markdown Heading"
+  ],
+  ".mp3": [
+    "Title: Fixture mp3"
+  ],
+  ".mp4": [
+    "Title: Fixture mp4"
+  ],
+  ".msg": [
+    "# Email Message",
+    "**From:** test.sender@example.com"
+  ],
+  ".pdf": [
+    "Introduction",
+    "Large language models"
+  ],
+  ".png": [
+    "ImageSize: 800x220",
+    "## Text from photo",
+    "Coffee Shop",
+    "Total: $9.00"
+  ],
+  ".pptx": [
+    "# Fixture Slide Heading"
+  ],
+  ".rss": [
+    "# Fixture RSS Feed",
+    "## Fixture RSS Entry"
+  ],
+  ".text": [
+    "Fixture .text content"
+  ],
+  ".txt": [
+    "Fixture plain text"
+  ],
+  ".wav": [
+    "NumChannels: 1",
+    "SampleRate: 16000"
+  ],
+  ".xls": [
+    "## Sheet1",
+    "| Alpha | Beta | Gamma | Delta |"
+  ],
+  ".xlsx": [
+    "## Fixture Sheet",
+    "| Oranges | 8 |"
+  ],
+  ".xml": [
+    "<root>Fixture XML Value</root>"
+  ],
+  ".zip": [
+    "## File: inside.txt",
+    "Fixture text inside ZIP"
+  ]
+}

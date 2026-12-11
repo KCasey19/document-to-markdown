@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#151b18">
-  <title>PDF and Photo to Markdown</title>
+  <title>Document to Markdown</title>
   <script type="module" src="./main.js"></script>
 </head>
 <body>
@@ -15,7 +15,7 @@
         <button id="theme" type="button">Light mode</button>
       </div>
       <h1>Document to<br><em>Markdown.</em></h1>
-      <p>Convert PDFs and photos to Markdown in your browser. Your files stay on this device.</p>
+      <p>Convert files to Markdown in your browser. Your files stay on this device.</p>
     </header>
 
     <section class="card" aria-label="Document converter">
@@ -25,14 +25,19 @@
           <strong id="file-label">Drop a file here</strong>
           <span class="browse">Browse files</span>
         </button>
-        <input id="file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" hidden>
+        <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.msg,.epub,.zip,.html,.htm,.csv,.txt,.text,.md,.markdown,.json,.jsonl,.xml,.rss,.atom,.ipynb,.jpg,.jpeg,.png,.wav,.mp3,.m4a,.mp4" hidden>
         <p class="formats" id="upload-limit">Up to 25 MB per file. English OCR reads photos and up to 10 scanned pages per PDF.</p>
       </div>
       <section class="formats" aria-labelledby="formats-title">
         <h2 id="formats-title">Supported file types</h2>
         <dl class="format-list">
-          <div><dt>PDF documents</dt><dd><code>.pdf</code></dd></div>
-          <div><dt>JPEG and PNG photos</dt><dd><code>.jpg .jpeg .png</code></dd></div>
+          <div><dt>PDF and Office</dt><dd><code>.pdf .docx .pptx .xlsx .xls</code></dd></div>
+          <div><dt>Outlook, ebooks, and archives</dt><dd><code>.msg .epub .zip</code></dd></div>
+          <div><dt>Web pages and feeds</dt><dd><code>.html .htm .xml .rss .atom</code></dd></div>
+          <div><dt>Text and data</dt><dd><code>.csv .txt .text .md .markdown .json .jsonl</code></dd></div>
+          <div><dt>Jupyter notebooks</dt><dd><code>.ipynb</code></dd></div>
+          <div><dt>Images · OCR and metadata</dt><dd><code>.jpg .jpeg .png</code></dd></div>
+          <div><dt>Audio and video · metadata</dt><dd><code>.wav .mp3 .m4a .mp4</code></dd></div>
         </dl>
       </section>
       <p id="save-help">For a folder prompt on automatic downloads, turn on “Ask where to save each file” in your browser’s download settings.</p>

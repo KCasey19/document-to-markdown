@@ -115,6 +115,7 @@ export function initializeConverter(convertDocument) {
       } else if (!result.hidden) {
         showStatus("Could not save the file. Choose it again to retry.", true);
       } else {
+        if (!error.userMessage) console.error("Conversion failed:", error);
         showStatus(error.userMessage || "The converter could not complete the request. Try again.", true);
       }
     } finally {

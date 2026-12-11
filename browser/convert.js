@@ -1,150 +1,70 @@
-const engines = new URL("./engines/", document.baseURI);
-const maxScannedPages = 10;
-const maxImageSide = 2400;
-const maxImagePixels = 32_000_000;
+import {
+  conversionError, freshArchiveBudget, maxArchiveDepth, openZip, readText,
+} from "./format-helpers.js";
+import { convertPdf, convertPhoto } from "./ocr-formats.js";
+import {
+  convertEpub, convertOutlook, convertSlides, convertSpreadsheet, convertWord,
+} from "./document-formats.js";
+import { convertCsv, convertFeedOrXml, convertHtml, convertNotebook } from "./text-formats.js";
+import { convertMedia } from "./media-formats.js";
 
-function conversionError(userMessage) {
-  return Object.assign(new Error(userMessage), { userMessage });
-}
+const converters = {
+  ".pdf": (file, options) => convertPdf(file, options.onStatus),
+  ".docx": (file, options) => convertWord(file, options.budget),
+  ".pptx": (file, options) => convertSlides(file, options.budget),
+  ".xlsx": (file, options) => convertSpreadsheet(file, ".xlsx", options.budget),
+  ".xls": (file, options) => convertSpreadsheet(file, ".xls", options.budget),
+  ".msg": convertOutlook,
+  ".epub": (file, options) => convertEpub(file, options.budget),
+  ".zip": convertArchive,
+  ".html": convertHtml,
+  ".htm": convertHtml,
+  ".xml": (file) => convertFeedOrXml(file, ".xml"),
+  ".rss": (file) => convertFeedOrXml(file, ".rss"),
+  ".atom": (file) => convertFeedOrXml(file, ".atom"),
+  ".csv": convertCsv,
+  ".txt": readText,
+  ".text": readText,
+  ".md": readText,
+  ".markdown": readText,
+  ".json": readText,
+  ".jsonl": readText,
+  ".ipynb": convertNotebook,
+  ".jpg": (file, options) => convertPhoto(file, options.onStatus),
+  ".jpeg": (file, options) => convertPhoto(file, options.onStatus),
+  ".png": (file, options) => convertPhoto(file, options.onStatus),
+  ".wav": convertMedia,
+  ".mp3": convertMedia,
+  ".m4a": convertMedia,
+  ".mp4": convertMedia,
+};
 
-function createCanvas(width, height) {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.ceil(width));
-  canvas.height = Math.max(1, Math.ceil(height));
-  return canvas;
-}
+const supportedMember = (path) => {
+  const name = path.split("/").at(-1);
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? converters[name.slice(dot).toLowerCase()] : undefined;
+};
 
-async function startOcr() {
-  const { createWorker } = await import("tesseract.js");
-  const assets = new URL("ocr/", engines).href;
-  return new Promise((resolve, reject) => {
-    createWorker("eng", 1, {
-      workerPath: `${assets}worker.min.js`,
-      corePath: assets,
-      langPath: assets,
-      workerBlobURL: false,
-      errorHandler: reject,
-    }).then(resolve, reject);
-  });
-}
-
-async function recognize(worker, canvas) {
-  return (await worker.recognize(canvas)).data.text.trim();
-}
-
-async function convertPhoto(file, onStatus) {
-  let image;
-  try {
-    image = await createImageBitmap(file);
-  } catch {
-    throw conversionError("Could not open this photo. Choose a readable JPEG or PNG image.");
+async function convertArchive(file, { budget, depth, onStatus }) {
+  if (depth >= maxArchiveDepth) {
+    throw conversionError("This ZIP contains too many levels of nested archives. Unzip it and try the files separately.");
   }
-
-  let canvas;
-  try {
-    if (image.width * image.height > maxImagePixels) {
-      throw conversionError("Resize this photo to 32 megapixels or less and try again.");
-    }
-    const scale = Math.min(1, maxImageSide / Math.max(image.width, image.height));
-    canvas = createCanvas(image.width * scale, image.height * scale);
-    const context = canvas.getContext("2d", { alpha: false });
-    context.fillStyle = "white";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  } finally {
-    image.close();
+  const entries = await openZip(file, budget, name => Boolean(supportedMember(name)));
+  const sections = [];
+  for (const [name, data] of Object.entries(entries)) {
+    onStatus(`Converting ${name} from the ZIP…`);
+    const member = new File([data], name.split("/").at(-1));
+    const markdown = await supportedMember(name)(member, { budget, depth: depth + 1, onStatus });
+    if (markdown.trim()) sections.push(`## File: ${name}\n\n${markdown}`);
   }
-
-  let worker;
-  try {
-    onStatus("Loading English OCR…");
-    worker = await startOcr();
-    onStatus("Reading text from your photo…");
-    const text = await recognize(worker, canvas);
-    if (!text) throw conversionError("No text was recognized. Try a clearer photo of English text.");
-    return `## Text from photo\n\n${text}`;
-  } finally {
-    canvas.width = 0;
-    await worker?.terminate();
-  }
-}
-
-async function convertPdf(file, onStatus) {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const pdfAssets = new URL("pdf/", engines).href;
-  pdfjs.GlobalWorkerOptions.workerSrc = `${pdfAssets}pdf.worker.min.mjs`;
-  const loadingTask = pdfjs.getDocument({
-    data: await file.arrayBuffer(),
-    cMapUrl: `${pdfAssets}cmaps/`,
-    standardFontDataUrl: `${pdfAssets}standard_fonts/`,
-    wasmUrl: `${pdfAssets}wasm/`,
-    isEvalSupported: false,
-    stopAtErrors: true,
-    maxImageSize: maxImagePixels,
-  });
-
-  let worker;
-  try {
-    const pdf = await loadingTask.promise;
-    const sections = [];
-    let scannedCount = 0;
-
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-      onStatus(`Reading PDF page ${pageNumber} of ${pdf.numPages}…`);
-      const page = await pdf.getPage(pageNumber);
-      try {
-        const { items } = await page.getTextContent();
-        const text = items.map(item => item.str ? item.str + (item.hasEOL ? "\n" : " ") : "").join("").trim();
-        if (text) {
-          sections.push(`## Page ${pageNumber}\n\n${text}`);
-          continue;
-        }
-        scannedCount++;
-        if (scannedCount > maxScannedPages) {
-          throw conversionError("Split this PDF into files with up to 10 scanned pages each.");
-        }
-        if (!worker) {
-          onStatus("Loading English OCR…");
-          worker = await startOcr();
-        }
-        onStatus(`Reading scanned page ${pageNumber} of ${pdf.numPages}…`);
-        const size = page.getViewport({ scale: 1 });
-        const scale = Math.min(200 / 72, maxImageSide / Math.max(size.width, size.height));
-        const viewport = page.getViewport({ scale });
-        const canvas = createCanvas(viewport.width, viewport.height);
-        try {
-          await page.render({ canvas, viewport, background: "#fff" }).promise;
-          const scannedText = await recognize(worker, canvas);
-          if (scannedText) sections.push(`## Scanned page ${pageNumber}\n\n${scannedText}`);
-        } finally {
-          canvas.width = 0;
-        }
-      } finally {
-        page.cleanup();
-      }
-    }
-
-    if (!sections.length) {
-      throw conversionError("No text was found in this PDF. Try a clearer scan of English text.");
-    }
-    return sections.join("\n\n");
-  } catch (error) {
-    if (error.name === "PasswordException") {
-      throw conversionError("This PDF is password protected. Open it, save an unlocked copy, and try again.");
-    }
-    throw error;
-  } finally {
-    try {
-      await worker?.terminate();
-    } finally {
-      await loadingTask.destroy();
-    }
-  }
+  if (!sections.length) throw conversionError("This ZIP contains no readable files in supported formats.");
+  return sections.join("\n\n");
 }
 
 export async function convertDocument(file, extension, onStatus) {
-  const markdown = extension === ".pdf"
-    ? await convertPdf(file, onStatus)
-    : await convertPhoto(file, onStatus);
+  const converter = converters[extension];
+  if (!converter) throw conversionError("Choose a supported file type.");
+  const markdown = await converter(file, { budget: freshArchiveBudget(), depth: 0, onStatus });
+  if (!markdown.trim()) throw conversionError("No text or metadata could be extracted from this file.");
   return { markdown };
 }
