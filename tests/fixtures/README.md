@@ -11,4 +11,5 @@ See [Microsoft's MIT license](LICENSE-MarkItDown.txt) for these fixtures.
 
 The remaining fixtures were generated for this suite. The audio clips
 contain a short sine tone, the MP4 contains a solid-color video, and the
-images contain a single color. The media checks assert metadata output.
+images contain a short receipt. The media checks assert metadata output
+and verify the recognized receipt text for each image extension.

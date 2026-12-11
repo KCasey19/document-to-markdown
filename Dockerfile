@@ -8,7 +8,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 RUN useradd --system --create-home app
-COPY --chown=app:app app.py pdf_ocr.py ./
+COPY --chown=app:app app.py ocr.py ./
 COPY --chown=app:app static/ ./static/
 
 USER app

@@ -1,6 +1,6 @@
 *
 !requirements.txt
 !app.py
-!pdf_ocr.py
+!ocr.py
 !static/
 !static/**

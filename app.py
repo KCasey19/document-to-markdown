@@ -6,7 +6,7 @@ from markitdown import ArchiveLimits, MarkItDown, StreamInfo
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
-from pdf_ocr import PdfOcrError, read_scanned_pages
+from ocr import OcrError, read_photo, read_scanned_pages
 
 app = Flask(__name__, static_url_path="/static")
 MAX_FILE_SIZE = 25 * 1024 * 1024
@@ -70,14 +70,18 @@ def convert():
         return jsonify(error="Could not read this file. Check that it opens and is not password protected."), 422
 
     markdown = result.markdown
-    if extension == ".pdf":
+    if extension == ".pdf" or extension in {".jpg", ".jpeg", ".png"}:
         try:
-            scanned_text = read_scanned_pages(data)
-        except PdfOcrError as error:
+            if extension == ".pdf":
+                scanned_text = read_scanned_pages(data)
+            else:
+                photo_text = read_photo(data)
+                scanned_text = f"## Text from photo\n\n{photo_text}" if photo_text else ""
+        except OcrError as error:
             return jsonify(error=str(error)), 422
         except Exception:
-            app.logger.exception("Could not inspect PDF pages for OCR")
-            return jsonify(error="Could not read the PDF pages. Check that the PDF opens and try again."), 422
+            app.logger.exception("Could not process %s for OCR", extension)
+            return jsonify(error="Could not read this file for OCR. Check that it opens and try again."), 422
         if scanned_text:
             markdown = "\n\n".join(part for part in (markdown.strip(), scanned_text) if part)
 
