@@ -74,3 +74,22 @@ test("converts HTML with external resources without loading them", async ({ page
   expect(markdown).toContain("Photo description");
   expect(markdown).not.toContain("https://example.com");
 });
+
+for (const [language, expected] of [
+  ["chi_tra", "繁體中文測試"],
+  ["chi_sim", "简体中文测试"],
+  ["jpn", "日本語の読み取り"],
+]) {
+  for (const extension of ["jpg", "pdf"]) {
+    test(`recognizes ${language} in a ${extension} locally`, async ({ page }) => {
+      await page.getByLabel("OCR language").selectOption(language);
+      const { markdown, network } = await convertAndDownload(
+        page, fixture(`./fixtures/${language}.${extension}`), `${language}.md`
+      );
+      expect(markdown.replace(/\s/g, "")).toContain(expected);
+      const models = network.filter(([, url]) => url.endsWith(".traineddata.gz"));
+      expect(models.map(([, url]) => new URL(url).pathname.split("/").at(-1)))
+        .toEqual([`${language}.traineddata.gz`]);
+    });
+  }
+}

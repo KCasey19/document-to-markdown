@@ -3,15 +3,15 @@
 This edition runs on GitHub Pages. It converts the [28 supported upload
 extensions](../README.md#supported-uploads) on the device, including Office
 documents, Outlook messages, EPUBs, ZIPs, feeds, and notebooks. Audio and MP4
-conversion extracts metadata. Photo conversion extracts English text and
+conversion extracts metadata. Photo conversion extracts text and
 metadata, and mixed PDFs keep their page order and label scanned pages.
 Document layout can differ from the Python MarkItDown edition.
 
 The first OCR conversion may take longer while the browser downloads the
-English recognition model and WebAssembly engine. GitHub Pages serves those
+selected recognition model and WebAssembly engine. GitHub Pages serves those
 assets from the same origin. Conversion does not upload files. The app
 accepts files up to 25 MB, photos up to 32 megapixels, and up to 10 scanned
-pages per PDF.
+pages per PDF. Choose English, Traditional Chinese, Simplified Chinese, or Japanese before selecting a photo or scanned PDF. Selectable PDF text is extracted directly regardless of the OCR setting.
 
 ## Develop and test
 

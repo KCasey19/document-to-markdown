@@ -15,11 +15,15 @@ const assets = {
   "tesseract.js-core/tesseract-core-lstm.wasm.js": "ocr/tesseract-core-lstm.wasm.js",
   "tesseract.js-core/tesseract-core-simd-lstm.wasm.js": "ocr/tesseract-core-simd-lstm.wasm.js",
   "tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js": "ocr/tesseract-core-relaxedsimd-lstm.wasm.js",
-  "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz": "ocr/eng.traineddata.gz",
-  "@tesseract.js-data/eng/README.md": "ocr/language-data-README.md",
   "pdfjs-dist/LICENSE": "pdf/LICENSE",
   "pdfjs-dist/legacy/build/pdf.worker.min.mjs": "pdf/pdf.worker.min.mjs",
 };
+
+for (const language of ["eng", "chi_tra", "chi_sim", "jpn"]) {
+  const source = `@tesseract.js-data/${language}`;
+  assets[`${source}/4.0.0_best_int/${language}.traineddata.gz`] = `ocr/${language}.traineddata.gz`;
+  assets[`${source}/README.md`] = `ocr/${language}-language-data-README.md`;
+}
 
 await Promise.all([
   ...Object.entries(assets).map(([source, target]) => copyFile(

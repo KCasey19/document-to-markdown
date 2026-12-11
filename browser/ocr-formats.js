@@ -13,11 +13,11 @@ function createCanvas(width, height) {
   return canvas;
 }
 
-async function startOcr() {
+async function startOcr(language) {
   const { createWorker } = await import("tesseract.js");
   const assets = new URL("ocr/", engines).href;
   return new Promise((resolve, reject) => {
-    createWorker("eng", 1, {
+    createWorker(language, 1, {
       workerPath: `${assets}worker.min.js`,
       corePath: assets,
       langPath: assets,
@@ -31,7 +31,7 @@ async function recognize(worker, canvas) {
   return (await worker.recognize(canvas)).data.text.trim();
 }
 
-export async function convertPhoto(file, onStatus) {
+export async function convertPhoto(file, onStatus, language) {
   let image;
   try {
     image = await createImageBitmap(file);
@@ -58,8 +58,8 @@ export async function convertPhoto(file, onStatus) {
 
   let worker;
   try {
-    onStatus("Loading English OCR…");
-    worker = await startOcr();
+    onStatus("Loading OCR language model…");
+    worker = await startOcr(language);
     onStatus("Reading text from your photo…");
     const text = await recognize(worker, canvas);
     return text ? `${metadata}\n\n## Text from photo\n\n${text}` : metadata;
@@ -69,7 +69,7 @@ export async function convertPhoto(file, onStatus) {
   }
 }
 
-export async function convertPdf(file, onStatus) {
+export async function convertPdf(file, onStatus, language) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const pdfAssets = new URL("pdf/", engines).href;
   pdfjs.GlobalWorkerOptions.workerSrc = `${pdfAssets}pdf.worker.min.mjs`;
@@ -104,8 +104,8 @@ export async function convertPdf(file, onStatus) {
           throw conversionError("Split this PDF into files with up to 10 scanned pages each.");
         }
         if (!worker) {
-          onStatus("Loading English OCR…");
-          worker = await startOcr();
+          onStatus("Loading OCR language model…");
+          worker = await startOcr(language);
         }
         onStatus(`Reading scanned page ${pageNumber} of ${pdf.numPages}…`);
         const size = page.getViewport({ scale: 1 });
@@ -125,7 +125,7 @@ export async function convertPdf(file, onStatus) {
     }
 
     if (!sections.length) {
-      throw conversionError("No text was found in this PDF. Try a clearer scan of English text.");
+      throw conversionError("No text was found in this PDF. Try a clearer scan or a different OCR language.");
     }
     return sections.join("\n\n");
   } catch (error) {
