@@ -1,5 +1,7 @@
 const input = document.querySelector("#file");
-const drop = document.querySelector(".drop");
+const drop = document.querySelector("#browse-files");
+const uploadSource = document.querySelector("#upload-source");
+const touchDevice = window.matchMedia("(hover: none) and (pointer: coarse)");
 const fileLabel = document.querySelector("#file-label");
 const status = document.querySelector("#status");
 const result = document.querySelector("#result");
@@ -63,16 +65,22 @@ async function chooseDestination(filename) {
   }
 }
 
-async function convertFile(file) {
+async function convertFile(file, fromPhotoPicker = false) {
+  if (drop.disabled) return;
   result.hidden = true;
-  fileLabel.textContent = file.name;
   const dot = file.name.lastIndexOf(".");
   const extension = dot > 0 ? file.name.slice(dot).toLowerCase() : "";
-  if (!formats.has(extension)) return showStatus("Choose a supported file type.", true);
+  if (!formats.has(extension)) {
+    const message = fromPhotoPicker
+      ? "Choose a JPEG or PNG photo."
+      : "Choose a supported file type.";
+    return showStatus(message, true);
+  }
   if (file.size > maxBytes) return showStatus("Choose a file that is 25 MB or smaller.", true);
   if (file.size === 0) return showStatus("This file is empty. Choose another file.", true);
 
-  input.disabled = true;
+  drop.disabled = true;
+  fileLabel.textContent = file.name;
   showStatus("");
   try {
     // Ask before the network request while the upload interaction may still activate the page.
@@ -107,25 +115,41 @@ async function convertFile(file) {
       showStatus("The converter could not complete the request. Try again.", true);
     }
   } finally {
-    input.disabled = false;
+    drop.disabled = false;
     fileLabel.textContent = "Drop a file here";
   }
 }
 
-input.addEventListener("change", () => {
-  const file = input.files[0];
-  input.value = "";
-  if (file) convertFile(file);
+drop.addEventListener("click", () => {
+  if (touchDevice.matches && typeof uploadSource.showModal === "function") {
+    uploadSource.showModal();
+  } else {
+    input.click();
+  }
 });
+
+for (const option of uploadSource.querySelectorAll("[data-picker]")) {
+  const picker = document.getElementById(option.dataset.picker);
+  option.addEventListener("click", () => {
+    uploadSource.close();
+    picker.click();
+  });
+  picker.addEventListener("change", () => {
+    const file = picker.files[0];
+    picker.value = "";
+    if (file) convertFile(file, picker !== input);
+  });
+}
+
 drop.addEventListener("dragover", (event) => {
   event.preventDefault();
-  if (!input.disabled) drop.classList.add("dragging");
+  if (!drop.disabled) drop.classList.add("dragging");
 });
 drop.addEventListener("dragleave", () => drop.classList.remove("dragging"));
 drop.addEventListener("drop", (event) => {
   event.preventDefault();
   drop.classList.remove("dragging");
-  if (input.disabled || !event.dataTransfer.files.length) return;
+  if (drop.disabled || !event.dataTransfer.files.length) return;
   if (event.dataTransfer.files.length > 1) {
     showStatus("Drop one file at a time.", true);
     return;
