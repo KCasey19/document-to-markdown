@@ -6,6 +6,8 @@ from markitdown import ArchiveLimits, MarkItDown, StreamInfo
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
+from pdf_ocr import PdfOcrError, read_scanned_pages
+
 app = Flask(__name__, static_url_path="/static")
 MAX_FILE_SIZE = 25 * 1024 * 1024
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_SIZE + 64 * 1024
@@ -51,11 +53,12 @@ def convert():
         return jsonify(error="This file is empty. Choose another file."), 400
     uploaded.stream.seek(0)
 
+    data = uploaded.read()
     try:
         result = MarkItDown(
             enable_plugins=False, archive_limits=ARCHIVE_LIMITS
         ).convert_stream(
-            BytesIO(uploaded.read()),
+            BytesIO(data),
             stream_info=StreamInfo(
                 extension=extension,
                 filename=filename,
@@ -66,10 +69,22 @@ def convert():
         app.logger.exception("MarkItDown conversion failed for %s", extension)
         return jsonify(error="Could not read this file. Check that it opens and is not password protected."), 422
 
-    if not result.markdown.strip():
-        return jsonify(error="No text or supported metadata could be extracted. Scanned PDFs may need OCR first."), 422
+    markdown = result.markdown
+    if extension == ".pdf":
+        try:
+            scanned_text = read_scanned_pages(data)
+        except PdfOcrError as error:
+            return jsonify(error=str(error)), 422
+        except Exception:
+            app.logger.exception("Could not inspect PDF pages for OCR")
+            return jsonify(error="Could not read the PDF pages. Check that the PDF opens and try again."), 422
+        if scanned_text:
+            markdown = "\n\n".join(part for part in (markdown.strip(), scanned_text) if part)
+
+    if not markdown.strip():
+        return jsonify(error="No text or supported metadata could be extracted."), 422
 
     output = secure_filename(Path(filename).stem) or "document"
-    response = jsonify(markdown=result.markdown, filename=f"{output}.md")
+    response = jsonify(markdown=markdown, filename=f"{output}.md")
     response.headers["Cache-Control"] = "no-store"
     return response

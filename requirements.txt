@@ -1,3 +1,4 @@
 Flask>=3.1,<4
 markitdown[docx,pdf,pptx,xlsx,xls,outlook]>=0.1.10,<0.2
 waitress>=3,<4
+pypdfium2>=5.15.2,<6
