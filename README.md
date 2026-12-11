@@ -37,3 +37,18 @@ Uploads are limited to 25 MB.
 | Audio and MP4 metadata | `.wav`, `.mp3`, `.m4a`, `.mp4` |
 
 Install ExifTool for image and audio metadata when running locally. The Docker image includes it. Conversion runs on the app server. This upload tool extracts embedded metadata from media. Image captioning, speech transcription, YouTube links, and Azure integrations require separate setup. Install Tesseract with English language data for scanned PDFs when running locally. The Docker image includes it. OCR runs on the server for pages without selectable text, up to 10 scanned pages per PDF. In mixed PDFs, text recovered by OCR appears after the regular text, labeled by page.
+
+## Format tests
+
+GitHub Actions runs the format suite on pull requests and pushes to `main`.
+The suite checks that each accepted extension has a fixture and that uploads
+return the expected Markdown content and filename.
+
+Run the same suite locally with Docker:
+
+```sh
+docker build --tag document-to-markdown:test .
+docker run --rm \
+  --mount "type=bind,src=${PWD}/tests,dst=/app/tests,readonly" \
+  document-to-markdown:test python -m unittest discover -s tests -v
+```

@@ -1,0 +1,23 @@
+name: Format tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  formats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the app image
+        run: docker build --tag document-to-markdown:test .
+      - name: Test supported upload formats
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=${GITHUB_WORKSPACE}/tests,dst=/app/tests,readonly" \
+            document-to-markdown:test python -m unittest discover -s tests -v
