@@ -1,7 +1,5 @@
 const input = document.querySelector("#file");
 const drop = document.querySelector("#browse-files");
-const uploadSource = document.querySelector("#upload-source");
-const touchDevice = window.matchMedia("(hover: none) and (pointer: coarse)");
 const fileLabel = document.querySelector("#file-label");
 const status = document.querySelector("#status");
 const result = document.querySelector("#result");
@@ -9,6 +7,14 @@ const themeButton = document.querySelector("#theme");
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const formats = new Set(input.accept.split(","));
 const maxBytes = 25 * 1024 * 1024;
+const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+if (isAppleMobile) {
+  // JPEG and PNG enable iOS's photo actions. The generic data type keeps
+  // documents and videos available in Files without adding a video camera action.
+  input.accept = "image/jpeg,image/png,application/octet-stream";
+}
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -65,13 +71,13 @@ async function chooseDestination(filename) {
   }
 }
 
-async function convertFile(file, fromPhotoPicker = false) {
+async function convertFile(file) {
   if (drop.disabled) return;
   result.hidden = true;
   const dot = file.name.lastIndexOf(".");
   const extension = dot > 0 ? file.name.slice(dot).toLowerCase() : "";
   if (!formats.has(extension)) {
-    const message = fromPhotoPicker
+    const message = [".heic", ".heif"].includes(extension)
       ? "Choose a JPEG or PNG photo."
       : "Choose a supported file type.";
     return showStatus(message, true);
@@ -120,26 +126,12 @@ async function convertFile(file, fromPhotoPicker = false) {
   }
 }
 
-drop.addEventListener("click", () => {
-  if (touchDevice.matches && typeof uploadSource.showModal === "function") {
-    uploadSource.showModal();
-  } else {
-    input.click();
-  }
+drop.addEventListener("click", () => input.click());
+input.addEventListener("change", () => {
+  const file = input.files[0];
+  input.value = "";
+  if (file) convertFile(file);
 });
-
-for (const option of uploadSource.querySelectorAll("[data-picker]")) {
-  const picker = document.getElementById(option.dataset.picker);
-  option.addEventListener("click", () => {
-    uploadSource.close();
-    picker.click();
-  });
-  picker.addEventListener("change", () => {
-    const file = picker.files[0];
-    picker.value = "";
-    if (file) convertFile(file, picker !== input);
-  });
-}
 
 drop.addEventListener("dragover", (event) => {
   event.preventDefault();

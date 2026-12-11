@@ -27,20 +27,6 @@
           <span class="browse">Browse files</span>
         </button>
         <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.msg,.epub,.zip,.html,.htm,.csv,.txt,.text,.md,.markdown,.json,.jsonl,.xml,.rss,.atom,.ipynb,.jpg,.jpeg,.png,.wav,.mp3,.m4a,.mp4" hidden>
-        <input id="photo-library" type="file" accept="image/jpeg,image/png" hidden>
-        <input id="camera" type="file" accept="image/*" capture="environment" hidden>
-        <dialog id="upload-source" aria-labelledby="upload-source-title">
-          <h2 id="upload-source-title">Choose an upload source</h2>
-          <div class="source-options">
-            <button type="button" data-picker="photo-library">Photo Library</button>
-            <button type="button" data-picker="camera">Take Photo</button>
-            <button type="button" data-picker="file">Choose Files</button>
-          </div>
-          <p class="formats">Photos must be JPEG or PNG. The converter extracts photo metadata.</p>
-          <form method="dialog">
-            <button class="cancel-source" type="submit">Cancel</button>
-          </form>
-        </dialog>
         <p class="formats" id="upload-limit">Up to 25 MB per file. English OCR runs automatically on up to 10 scanned pages per PDF.</p>
       </div>
       <section class="formats" aria-labelledby="formats-title">
