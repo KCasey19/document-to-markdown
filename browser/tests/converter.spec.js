@@ -6,10 +6,7 @@ const fixture = (path) => fileURLToPath(new URL(path, import.meta.url));
 const expectedMarkdown = JSON.parse(await readFile(fixture("../../tests/fixtures/expected-markdown.json"), "utf8"));
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    window.showSaveFilePicker = undefined;
-    Object.defineProperty(navigator, "canShare", { value: () => false });
-  });
+  await page.addInitScript(() => { window.showSaveFilePicker = undefined; });
   await page.goto("./");
 });
 
@@ -23,17 +20,14 @@ async function convertAndDownload(page, path, name) {
   const selecting = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: /Browse files/ }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
+  const downloading = page.waitForEvent("download", { timeout: 30_000 });
   await (await selecting).setFiles(path);
-  const save = page.getByRole("button", { name: "Download Markdown" });
-  await Promise.race([
-    save.waitFor({ timeout: 30_000 }),
+  const download = await Promise.race([
+    downloading,
     page.locator("#status.error").waitFor({ timeout: 30_000 }).then(async () => {
       throw new Error([await page.locator("#status").textContent(), ...failures].join("\n"));
     }),
   ]);
-  const downloading = page.waitForEvent("download");
-  await save.click();
-  const download = await downloading;
   expect(download.suggestedFilename()).toBe(name);
   for (const [method, url] of network) {
     expect(method).toBe("GET");
