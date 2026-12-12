@@ -27,7 +27,7 @@ npm run preview
 
 Run `npx playwright install chromium webkit` once, then `npm test` after building.
 The browser tests use a GitHub Pages-style URL and check one fixture per
-supported extension, project-relative assets, and local Markdown downloads.
+supported extension, project-relative assets, and local Markdown saves through the browser save dialog.
 
 ## Publish
 

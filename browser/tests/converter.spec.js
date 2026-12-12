@@ -6,11 +6,22 @@ const fixture = (path) => fileURLToPath(new URL(path, import.meta.url));
 const expectedMarkdown = JSON.parse(await readFile(fixture("../../tests/fixtures/expected-markdown.json"), "utf8"));
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { window.showSaveFilePicker = undefined; });
+  await page.addInitScript(() => {
+    window.showSaveFilePicker = async ({ suggestedName }) => ({
+      name: suggestedName,
+      async createWritable() {
+        let markdown;
+        return {
+          async write(blob) { markdown = await blob.text(); },
+          async close() { window.savedMarkdown = markdown; },
+        };
+      },
+    });
+  });
   await page.goto("./");
 });
 
-async function convertAndDownload(page, path, name) {
+async function convertAndSave(page, path, name) {
   const network = [];
   page.on("request", request => network.push([request.method(), request.url()]));
   const failures = [];
@@ -20,25 +31,24 @@ async function convertAndDownload(page, path, name) {
   const selecting = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: /Browse files/ }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
-  const downloading = page.waitForEvent("download", { timeout: 30_000 });
   await (await selecting).setFiles(path);
-  const download = await Promise.race([
-    downloading,
+  await Promise.race([
+    page.getByText("Markdown saved.", { exact: true }).waitFor({ timeout: 30_000 }),
     page.locator("#status.error").waitFor({ timeout: 30_000 }).then(async () => {
       throw new Error([await page.locator("#status").textContent(), ...failures].join("\n"));
     }),
   ]);
-  expect(download.suggestedFilename()).toBe(name);
+  await expect(page.locator("#output-name")).toHaveText(name);
   for (const [method, url] of network) {
     expect(method).toBe("GET");
     expect(url.startsWith(new URL("./", page.url()).href)).toBe(true);
   }
-  return { markdown: await readFile(await download.path(), "utf8"), network };
+  return { markdown: await page.evaluate(() => window.savedMarkdown), network };
 }
 
 for (const [extension, snippets] of Object.entries(expectedMarkdown)) {
   test(`converts ${extension} to Markdown locally`, async ({ page }) => {
-    const { markdown, network } = await convertAndDownload(
+    const { markdown, network } = await convertAndSave(
       page, fixture(`../../tests/fixtures/sample${extension}`), "sample.md"
     );
     for (const snippet of snippets) expect(markdown).toContain(snippet);
@@ -57,7 +67,7 @@ test("lists all supported extensions on the upload page", async ({ page }) => {
 });
 
 test("preserves page order across selectable text and scanned PDF pages", async ({ page }) => {
-  const { markdown } = await convertAndDownload(page, fixture("./fixtures/mixed.pdf"), "mixed.md");
+  const { markdown } = await convertAndSave(page, fixture("./fixtures/mixed.pdf"), "mixed.md");
   expect(markdown).toContain("## Page 1\n\nSelectable cover page");
   expect(markdown).toContain("## Scanned page 2");
   expect(markdown).toContain("Coffee Shop");
@@ -65,7 +75,7 @@ test("preserves page order across selectable text and scanned PDF pages", async 
 });
 
 test("converts HTML with external resources without loading them", async ({ page }) => {
-  const { markdown } = await convertAndDownload(page, {
+  const { markdown } = await convertAndSave(page, {
     name: "external.html",
     mimeType: "text/html",
     buffer: Buffer.from('<h1>Local document</h1><img src="https://example.com/pixel.png" alt="Photo description"><iframe src="https://example.com/frame"></iframe>'),
@@ -82,7 +92,7 @@ for (const [language, expected] of [
 ]) {
   for (const extension of ["jpg", "pdf"]) {
     test(`recognizes ${language} in a ${extension} locally`, async ({ page }) => {
-      const { markdown, network } = await convertAndDownload(
+      const { markdown, network } = await convertAndSave(
         page, fixture(`./fixtures/${language}.${extension}`), `${language}.md`
       );
       expect(markdown.replace(/\s/g, "")).toContain(expected);
@@ -96,7 +106,7 @@ for (const [language, expected] of [
 for (const extension of ["jpg", "pdf"]) {
   test(`recognizes mixed English and Traditional Chinese in a ${extension}`, async ({ page }) => {
     await expect(page.getByRole("combobox", { name: "OCR language" })).toHaveCount(0);
-    const { markdown } = await convertAndDownload(
+    const { markdown } = await convertAndSave(
       page, fixture(`./fixtures/bilingual.${extension}`), "bilingual.md"
     );
     expect(markdown).toContain("Coffee Shop");

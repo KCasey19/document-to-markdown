@@ -35,13 +35,23 @@ test("dropping a file opens the save picker without a separate button", async ({
   await expect(body).not.toHaveAttribute("data-downloaded");
 });
 
-test("dropping a file uses the browser download when the picker is blocked", async ({ page }) => {
-  await page.addInitScript(() => {
-    window.showSaveFilePicker = async () => { throw new DOMException("Activation required", "SecurityError"); };
+for (const [scenario, error, message] of [
+  ["blocked", "SecurityError", /Could not open the save dialog/],
+  ["unavailable", null, /Could not open the save dialog/],
+  ["canceled", "AbortError", /Save canceled/],
+]) {
+  test(`dropping a file skips download when the save dialog is ${scenario}`, async ({ page }) => {
+    await page.addInitScript(error => {
+      HTMLAnchorElement.prototype.click = () => { document.body.dataset.downloaded = "true"; };
+      window.showSaveFilePicker = error
+        ? async () => { throw new DOMException("Save dialog failed", error); }
+        : undefined;
+    }, error);
+    await page.goto("./");
+    await dropFile(page);
+    await expect(page.locator("#status")).toHaveText(message);
+    await expect(page.locator("#result")).toBeHidden();
+    await expect(page.getByRole("button", { name: /save|download/i })).toHaveCount(0);
+    await expect(page.locator("body")).not.toHaveAttribute("data-downloaded");
   });
-  await page.goto("./");
-  const downloading = page.waitForEvent("download");
-  await dropFile(page);
-  expect((await downloading).suggestedFilename()).toBe("notes.md");
-  await expect(page.getByRole("button", { name: /save|download/i })).toHaveCount(0);
-});
+}

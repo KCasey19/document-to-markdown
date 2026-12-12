@@ -45,17 +45,6 @@ export function initializeConverter(convertDocument) {
     status.classList.toggle("error", error);
   }
 
-  function download(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   async function chooseDestination(filename) {
     if (window.self !== window.top || typeof window.showSaveFilePicker !== "function") {
       return undefined;
@@ -92,23 +81,20 @@ export function initializeConverter(convertDocument) {
     try {
       const filename = file.name.slice(0, dot) + ".md";
       const destination = await chooseDestination(filename);
+      if (!destination) {
+        return showStatus("Could not open the save dialog. Try Browse files or use a browser that supports the save dialog.", true);
+      }
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
-      const outputName = converted.filename || filename;
       const blob = new Blob([converted.markdown], { type: "text/markdown;charset=utf-8" });
-      document.querySelector("#output-name").textContent = destination?.name || outputName;
+      document.querySelector("#output-name").textContent = destination.name;
       document.querySelector("#preview").textContent = converted.markdown;
       result.hidden = false;
 
-      if (destination) {
-        const writable = await destination.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        showStatus("Markdown saved.");
-      } else {
-        download(blob, outputName);
-        showStatus("Download requested.");
-      }
+      const writable = await destination.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      showStatus("Markdown saved.");
     } catch (error) {
       if (error.name === "AbortError" && result.hidden) {
         showStatus("Save canceled. Choose a file to try again.");
