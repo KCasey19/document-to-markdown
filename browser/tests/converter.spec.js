@@ -113,3 +113,24 @@ for (const extension of ["jpg", "pdf"]) {
     expect(markdown.replace(/\s/g, "")).toContain("繁體中文測試");
   });
 }
+
+test("reconstructs headings, wrapped bullets and table cells from a tagged PDF", async ({ page }) => {
+  const { markdown } = await convertAndSave(page, fixture("./fixtures/structured.pdf"), "structured.md");
+  expect(markdown).toBe(String.raw`# Garden plan
+
+### Tasks
+
+- Plant herbs on the 15th of April.
+- Water the trees before sunrise.
+
+## Supplies
+
+| Item | In stock | Order |
+|---|---:|---:|
+| Planting pots and trays | 3 | 7 |
+| Seeds \| bulbs | 5 | 1 |
+| **Total** | **8** | **8** |
+
+Check again next week.
+`);
+});

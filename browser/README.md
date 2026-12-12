@@ -13,7 +13,10 @@ assets from the same origin. Conversion does not upload files. The app
 accepts files up to 25 MB, photos up to 32 megapixels, and up to 10 scanned
 pages per PDF. OCR automatically chooses a recognition model for each photo
 or scanned page. It supports English alongside Traditional Chinese, Simplified
-Chinese, or Japanese on the same page. Selectable PDF text is extracted directly.
+Chinese, or Japanese on the same page. For selectable PDFs, the converter uses accessibility tags to recover headings,
+lists and table cells, then uses text positions to join wrapped lines and
+identify repeated centered titles. Complex layouts and missing tags can
+affect the result. Scanned pages use OCR and retain page labels.
 
 ## Develop and test
 

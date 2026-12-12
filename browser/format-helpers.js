@@ -51,7 +51,7 @@ export function archivePath(base, reference) {
   return decodeURIComponent(path.pathname.slice(1));
 }
 
-export function markdownTable(rows) {
+export function markdownTable(rows, rightAligned) {
   if (!rows.length) return "";
   const width = rows.reduce((max, row) => Math.max(max, row.length), 0);
   if (!width) return "";
@@ -60,7 +60,10 @@ export function markdownTable(rows) {
   }
   const line = (row) => "| " + Array.from({ length: width }, (_, index) => String(row[index] ?? "")
     .replaceAll("\\", "\\\\").replaceAll("|", "\\|").replace(/\r?\n/g, "<br>")).join(" | ") + " |";
-  return [line(rows[0]), line(Array(width).fill("---")), ...rows.slice(1).map(line)].join("\n");
+  const divider = rightAligned
+    ? "|" + Array.from({ length: width }, (_, i) => rightAligned[i] ? "---:" : "---").join("|") + "|"
+    : line(Array(width).fill("---"));
+  return [line(rows[0]), divider, ...rows.slice(1).map(line)].join("\n");
 }
 
 export async function htmlToMarkdown(html) {
