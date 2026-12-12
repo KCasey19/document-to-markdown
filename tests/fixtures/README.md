@@ -3,6 +3,9 @@
 Each `sample.*` file exercises one accepted extension. The fixtures contain
 public test material or synthetic data.
 
+`encrypted.pdf` is a synthetic one-page PDF with the opening password
+`fixture-only`. The upload test submits it without the password.
+
 `sample.docx`, `sample.epub`, `sample.pdf`, and `sample.xls` come from
 the corresponding `test.*` files in Microsoft's
 [MarkItDown test fixtures](https://github.com/microsoft/markitdown/tree/main/packages/markitdown/tests/test_files).
