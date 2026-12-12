@@ -4,6 +4,8 @@ export function initializeConverter(convertDocument) {
   const fileLabel = document.querySelector("#file-label");
   const status = document.querySelector("#status");
   const result = document.querySelector("#result");
+  const saveButton = document.querySelector("#save-output");
+  const saveHelp = document.querySelector("#save-help");
   const themeButton = document.querySelector("#theme");
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const formats = new Set(input.accept.split(","));
@@ -56,25 +58,64 @@ export function initializeConverter(convertDocument) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function chooseDestination(filename) {
-    if (window.self !== window.top || typeof window.showSaveFilePicker !== "function") {
-      return undefined;
-    }
-    try {
-      return await window.showSaveFilePicker({
-        suggestedName: filename,
-        types: [{ description: "Markdown file", accept: { "text/markdown": [".md"] } }],
-      });
-    } catch (error) {
-      if (error.name === "AbortError") throw error;
-      // File selection and drop events may lack the activation the picker requires.
-      return undefined;
-    }
+  function canChooseDestination() {
+    return window.self === window.top && typeof window.showSaveFilePicker === "function";
+  }
+
+  function chooseDestination(filename) {
+    return window.showSaveFilePicker({
+      suggestedName: filename,
+      types: [{ description: "Markdown file", accept: { "text/markdown": [".md"] } }],
+    });
+  }
+
+  async function saveToDestination(destination, output) {
+    const writable = await destination.createWritable();
+    await writable.write(output);
+    await writable.close();
+    document.querySelector("#output-name").textContent = destination.name;
+    showStatus("Markdown saved.");
+  }
+
+  function offerSave(output) {
+    const usePicker = canChooseDestination();
+    const shareData = { files: [output] };
+    const useShare = !usePicker && navigator.canShare?.(shareData);
+    saveButton.textContent = usePicker || useShare ? "Choose where to save" : "Download Markdown";
+    saveHelp.hidden = Boolean(usePicker || useShare);
+    saveButton.hidden = false;
+    showStatus(useShare ? "Choose where to save, then select Save to Files if available." : "");
+    saveButton.onclick = async () => {
+      saveButton.disabled = true;
+      try {
+        if (usePicker) {
+          const destination = await chooseDestination(output.name);
+          await saveToDestination(destination, output);
+          saveButton.hidden = true;
+        } else if (useShare) {
+          await navigator.share(shareData);
+        } else {
+          download(output, output.name);
+          showStatus("Download requested.");
+        }
+      } catch (error) {
+        if (error.name === "AbortError") {
+          showStatus("Save canceled. You can try again.");
+        } else {
+          showStatus("Could not save the file. Try again.", true);
+        }
+      } finally {
+        saveButton.disabled = false;
+      }
+    };
   }
 
   async function convertFile(file) {
-    if (drop.disabled) return;
+    if (drop.disabled || saveButton.disabled) return;
     result.hidden = true;
+    saveButton.hidden = true;
+    saveHelp.hidden = true;
+    saveButton.onclick = null;
     const dot = file.name.lastIndexOf(".");
     const extension = dot > 0 ? file.name.slice(dot).toLowerCase() : "";
     if (!formats.has(extension)) {
@@ -91,23 +132,32 @@ export function initializeConverter(convertDocument) {
     showStatus("");
     try {
       const filename = file.name.slice(0, dot) + ".md";
-      const destination = await chooseDestination(filename);
+      let destination;
+      if (canChooseDestination()) {
+        try {
+          destination = await chooseDestination(filename);
+        } catch (error) {
+          if (error.name !== "SecurityError") throw error;
+          // The upload interaction may not grant activation. A direct click can retry.
+        }
+      }
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
       const outputName = converted.filename || filename;
-      const blob = new Blob([converted.markdown], { type: "text/markdown;charset=utf-8" });
+      const output = new File([converted.markdown], outputName, { type: "text/markdown" });
       document.querySelector("#output-name").textContent = destination?.name || outputName;
       document.querySelector("#preview").textContent = converted.markdown;
       result.hidden = false;
 
       if (destination) {
-        const writable = await destination.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        showStatus("Markdown saved.");
+        try {
+          await saveToDestination(destination, output);
+        } catch {
+          offerSave(output);
+          showStatus("Could not save the file. Choose where to save to try again.", true);
+        }
       } else {
-        download(blob, outputName);
-        showStatus("Download requested.");
+        offerSave(output);
       }
     } catch (error) {
       if (error.name === "AbortError" && result.hidden) {

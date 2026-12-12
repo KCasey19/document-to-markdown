@@ -57,8 +57,9 @@ header p { max-width: 32rem; line-height: 1.6; color: var(--muted); }
 .format-list dt { font-weight: 650; }
 .format-list dd { margin: 0; }
 #save-help { margin: .7rem 0 0; }
-#theme { background: var(--surface); color: var(--green); border: 1px solid var(--border); border-radius: .6rem; padding: .5rem .75rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
-#theme:hover { background: var(--drop-hover); }
+#save-output { margin-top: .75rem; }
+:is(#theme, #save-output) { background: var(--surface); color: var(--green); border: 1px solid var(--border); border-radius: .6rem; padding: .5rem .75rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
+:is(#theme, #save-output):hover { background: var(--drop-hover); }
 .drop:disabled { cursor: wait; opacity: .7; }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 #status { margin: 1rem 0 0; color: var(--green); }
