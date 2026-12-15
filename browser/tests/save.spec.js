@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-async function dropFile(page) {
-  await page.locator("#browse-files").evaluate(element => {
+async function dropFile(page, name = "notes.txt") {
+  await page.locator("#browse-files").evaluate((element, filename) => {
     const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File(["Save these notes."], "notes.txt", { type: "text/plain" }));
+    dataTransfer.items.add(new File(["Save these notes."], filename, { type: "text/plain" }));
     element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
-  });
+  }, name);
 }
 
 test("dropping a file opens the save picker without a separate button", async ({ page }) => {
@@ -55,3 +55,20 @@ for (const [scenario, error, message] of [
     await expect(page.locator("body")).not.toHaveAttribute("data-downloaded");
   });
 }
+
+test("dropping Markdown requests a PDF destination and respects cancellation", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.showSaveFilePicker = async options => {
+      window.pickerOptions = options;
+      throw new DOMException("Canceled", "AbortError");
+    };
+  });
+  await page.goto("./");
+  await dropFile(page, "notes.md");
+  await expect(page.locator("#status")).toContainText("Save canceled");
+  expect(await page.evaluate(() => window.pickerOptions)).toMatchObject({
+    suggestedName: "notes.pdf",
+    types: [{ accept: { "application/pdf": [".pdf"] } }],
+  });
+  await expect(page.locator("#result")).toBeHidden();
+});

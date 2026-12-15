@@ -7,13 +7,16 @@ const expectedMarkdown = JSON.parse(await readFile(fixture("../../tests/fixtures
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    window.showSaveFilePicker = async ({ suggestedName }) => ({
+    window.showSaveFilePicker = async ({ suggestedName, types }) => ({
       name: suggestedName,
       async createWritable() {
-        let markdown;
+        let output;
         return {
-          async write(blob) { markdown = await blob.text(); },
-          async close() { window.savedMarkdown = markdown; },
+          async write(blob) { output = blob; },
+          async close() {
+            window.savedFile = output;
+            window.pickerTypes = types;
+          },
         };
       },
     });
@@ -22,6 +25,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function convertAndSave(page, path, name) {
+  const pdf = name.endsWith(".pdf");
   const network = [];
   page.on("request", request => network.push([request.method(), request.url()]));
   const failures = [];
@@ -33,7 +37,7 @@ async function convertAndSave(page, path, name) {
   await expect(page.locator("dialog")).toHaveCount(0);
   await (await selecting).setFiles(path);
   await Promise.race([
-    page.getByText("Markdown saved.", { exact: true }).waitFor({ timeout: 30_000 }),
+    page.getByText(pdf ? "PDF saved." : "Markdown saved.", { exact: true }).waitFor({ timeout: 30_000 }),
     page.locator("#status.error").waitFor({ timeout: 30_000 }).then(async () => {
       throw new Error([await page.locator("#status").textContent(), ...failures].join("\n"));
     }),
@@ -43,10 +47,17 @@ async function convertAndSave(page, path, name) {
     expect(method).toBe("GET");
     expect(url.startsWith(new URL("./", page.url()).href)).toBe(true);
   }
-  return { markdown: await page.evaluate(() => window.savedMarkdown), network };
+  if (pdf) {
+    expect(await page.evaluate(() => window.pickerTypes[0].accept)).toEqual({ "application/pdf": [".pdf"] });
+    expect(await page.evaluate(() => window.savedFile.type)).toBe("application/pdf");
+    const bytes = await page.evaluate(async () => Array.from(new Uint8Array(await window.savedFile.arrayBuffer())));
+    return { data: Uint8Array.from(bytes), network };
+  }
+  return { markdown: await page.evaluate(() => window.savedFile.text()), network };
 }
 
 for (const [extension, snippets] of Object.entries(expectedMarkdown)) {
+  if (extension === ".md" || extension === ".markdown") continue;
   test(`converts ${extension} to Markdown locally`, async ({ page }) => {
     const { markdown, network } = await convertAndSave(
       page, fixture(`../../tests/fixtures/sample${extension}`), "sample.md"
@@ -133,4 +144,50 @@ test("reconstructs headings, wrapped bullets and table cells from a tagged PDF",
 
 Check again next week.
 `);
+});
+
+async function extractPdf(data) {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = getDocument({ data, isEvalSupported: false });
+  try {
+    const pdf = await task.promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const { items } = await page.getTextContent();
+      pages.push(items.map(item => item.str).join("").replace(/\s+/g, ""));
+    }
+    return pages;
+  } finally {
+    await task.destroy();
+  }
+}
+
+for (const extension of [".md", ".markdown"]) {
+  test(`converts ${extension} into a one-page PDF with selectable text`, async ({ page }) => {
+    const { data } = await convertAndSave(page, fixture(`../../tests/fixtures/sample${extension}`), "sample.pdf");
+    const pages = await extractPdf(data);
+    expect(pages).toHaveLength(1);
+    const heading = expectedMarkdown[extension][0].replace(/^# /, "").replace(/\s/g, "");
+    expect(pages[0].startsWith(heading)).toBe(true);
+    await expect(page.getByRole("heading", { name: "PDF ready" })).toBeVisible();
+  });
+}
+
+test("paginates multilingual Markdown and uses alt text without fetching images", async ({ page }) => {
+  const source = [
+    "# Notes", "**繁體中文** 简体中文 日本語", "- One\n- Two",
+    "| Product | Qty |\n|---|---:|\n| Tea | 11 |",
+    "~~~js\nconst value = 42;\n~~~", "![Photo label](https://example.org/photo.jpg)",
+    "More notes.\n\n".repeat(55), "End of notes.",
+  ].join("\n\n");
+  const { data } = await convertAndSave(page, {
+    name: "report.v1.MD", mimeType: "text/markdown", buffer: Buffer.from(source),
+  }, "report.v1.pdf");
+  const pages = await extractPdf(data);
+  expect(pages.length).toBeGreaterThan(1);
+  for (const snippet of ["繁體中文简体中文日本語", "OneTwo", "ProductQty", "Tea11", "constvalue=42;", "Photolabel"]) {
+    expect(pages[0]).toContain(snippet);
+  }
+  expect(pages.at(-1)).toContain("Endofnotes.");
 });

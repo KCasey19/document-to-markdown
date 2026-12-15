@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 
 const modules = new URL("./node_modules/", import.meta.url);
 const output = new URL("./dist/engines/", import.meta.url);
@@ -15,6 +15,13 @@ const assets = {
   "tesseract.js-core/tesseract-core-lstm.wasm.js": "ocr/tesseract-core-lstm.wasm.js",
   "tesseract.js-core/tesseract-core-simd-lstm.wasm.js": "ocr/tesseract-core-simd-lstm.wasm.js",
   "tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js": "ocr/tesseract-core-relaxedsimd-lstm.wasm.js",
+  "marked/LICENSE": "pdf/Marked-LICENSE.txt",
+  "entities/LICENSE": "pdf/Entities-LICENSE.txt",
+  "pdfmake/LICENSE": "pdf/pdfmake-LICENSE.txt",
+  "@reductoai/portable-fonts/files/DroidSansFallback.ttf": "pdf/DroidSansFallback.ttf",
+  "@reductoai/portable-fonts/files/LiberationMono-Regular.ttf": "pdf/LiberationMono-Regular.ttf",
+  "@reductoai/portable-fonts/DROID-NOTICE": "pdf/DROID-NOTICE",
+  "@reductoai/portable-fonts/LICENSE.md": "pdf/Fonts-LICENSE.md",
   "pdfjs-dist/LICENSE": "pdf/LICENSE",
   "pdfjs-dist/legacy/build/pdf.worker.min.mjs": "pdf/pdf.worker.min.mjs",
 };
@@ -33,3 +40,13 @@ await Promise.all([
     new URL(`pdfjs-dist/${directory}`, modules), new URL(directory, pdf), { recursive: true }
   )),
 ]);
+
+const fontLicense = await readFile(new URL("@reductoai/portable-fonts/OFL-Noto.txt", modules), "utf8");
+await writeFile(new URL("Font-licenses.txt", pdf), `Roboto
+Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+
+Liberation Mono
+Digitized data copyright (c) 2010 Google Corporation.
+Copyright (c) 2012 Red Hat, Inc.
+
+${fontLicense.slice(fontLicense.indexOf("This Font Software"))}`);

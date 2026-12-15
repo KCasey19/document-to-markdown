@@ -1,4 +1,4 @@
-export function initializeConverter(convertDocument) {
+export function initializeConverter(convertDocument, convertMarkdownToPdf) {
   const input = document.querySelector("#file");
   const drop = document.querySelector("#browse-files");
   const fileLabel = document.querySelector("#file-label");
@@ -45,14 +45,14 @@ export function initializeConverter(convertDocument) {
     status.classList.toggle("error", error);
   }
 
-  async function chooseDestination(filename) {
+  async function chooseDestination(filename, output) {
     if (window.self !== window.top || typeof window.showSaveFilePicker !== "function") {
       return undefined;
     }
     try {
       return await window.showSaveFilePicker({
         suggestedName: filename,
-        types: [{ description: "Markdown file", accept: { "text/markdown": [".md"] } }],
+        types: [{ description: output.label + " file", accept: { [output.mime]: [output.extension] } }],
       });
     } catch (error) {
       if (error.name === "AbortError") throw error;
@@ -79,14 +79,23 @@ export function initializeConverter(convertDocument) {
     fileLabel.textContent = file.name;
     showStatus("");
     try {
-      const filename = file.name.slice(0, dot) + ".md";
-      const destination = await chooseDestination(filename);
+      const toPdf = convertMarkdownToPdf && [".md", ".markdown"].includes(extension);
+      const output = toPdf
+        ? { label: "PDF", extension: ".pdf", mime: "application/pdf" }
+        : { label: "Markdown", extension: ".md", mime: "text/markdown" };
+      const filename = file.name.slice(0, dot) + output.extension;
+      const destination = await chooseDestination(filename, output);
       if (!destination) {
         return showStatus("Could not open the save dialog. Try Browse files or use a browser that supports the save dialog.", true);
       }
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
-      const blob = new Blob([converted.markdown], { type: "text/markdown;charset=utf-8" });
+      const blob = toPdf
+        ? await convertMarkdownToPdf(converted.markdown, showStatus)
+        : new Blob([converted.markdown], { type: "text/markdown;charset=utf-8" });
+      result.setAttribute("aria-label", "Converted " + output.label);
+      result.querySelector("h2").textContent = output.label + " ready";
+      result.querySelector("summary").textContent = toPdf ? "Preview Markdown source" : "Preview Markdown";
       document.querySelector("#output-name").textContent = destination.name;
       document.querySelector("#preview").textContent = converted.markdown;
       result.hidden = false;
@@ -94,7 +103,7 @@ export function initializeConverter(convertDocument) {
       const writable = await destination.createWritable();
       await writable.write(blob);
       await writable.close();
-      showStatus("Markdown saved.");
+      showStatus(output.label + " saved.");
     } catch (error) {
       if (error.name === "AbortError" && result.hidden) {
         showStatus("Save canceled. Choose a file to try again.");

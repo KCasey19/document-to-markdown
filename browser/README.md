@@ -1,9 +1,16 @@
 # Browser converter
 
-This edition runs on GitHub Pages. It converts the [28 supported upload
-extensions](../README.md#supported-uploads) on the device, including Office
-documents, Outlook messages, EPUBs, ZIPs, feeds, and notebooks. Audio and MP4
-conversion extracts metadata. Photo conversion extracts text and
+The GitHub Pages edition processes [28 supported file types](../README.md#supported-uploads)
+on the device. Select or drop a `.md` or `.markdown` file to create a PDF.
+Choose the destination in the browser’s save dialog. Other uploads produce
+Markdown, including ZIP archives containing Markdown files.
+
+PDF export uses Marked and pdfmake to lay out selectable text, headings,
+lists, links, quotes, code and tables on A4 pages. Image references use
+their alt text so conversion works without fetching external content.
+Raw HTML is treated as text.
+
+Audio and MP4 conversion extracts metadata. Photo conversion extracts text and
 metadata, and mixed PDFs keep their page order and label scanned pages.
 Document layout can differ from the Python MarkItDown edition.
 
@@ -30,7 +37,7 @@ npm run preview
 
 Run `npx playwright install chromium webkit` once, then `npm test` after building.
 The browser tests use a GitHub Pages-style URL and check one fixture per
-supported extension, project-relative assets, and local Markdown saves through the browser save dialog.
+supported extension, project-relative assets, and local PDF and Markdown saves through the browser save dialog.
 
 ## Publish
 
