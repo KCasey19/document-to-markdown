@@ -196,3 +196,24 @@ test("a trusted desktop drop invokes the native picker during the user gesture",
     await page.close();
   }
 });
+
+for (const [input, output] of [["notes.md", "notes.pdf"], ["notes.txt", "notes.md"]]) {
+  test(`browser settings link triggers one automatic download of ${output} on drop`, async ({ page }) => {
+    const downloads = [];
+    page.on("download", download => downloads.push(download));
+    await page.addInitScript(() => {
+      window.showSaveFilePicker = () => { window.pickerCalled = true; };
+    });
+    await page.goto("./?save=browser");
+    await expect(page.locator("#save-help")).toContainText("Ask where to save");
+    const pending = page.waitForEvent("download");
+    await dropFile(page, input);
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe(output);
+    expect(await download.failure()).toBeNull();
+    expect(await page.evaluate(() => window.pickerCalled)).toBeUndefined();
+    await expect(page.locator("dialog, #browser-save")).toHaveCount(0);
+    await expect(page.locator("#output-name a")).toHaveAttribute("download", output);
+    expect(downloads).toHaveLength(1);
+  });
+}

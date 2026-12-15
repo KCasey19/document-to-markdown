@@ -10,6 +10,12 @@ still finishes. Click the result filename to retry or Control-click it on Mac
 (right-click on Windows) and choose **Save Link As…**. Save the result before
 starting another conversion or leaving the page.
 
+If Chrome blocks the picker, [use Chrome’s download settings](https://kcasey19.github.io/document-to-markdown/?save=browser).
+This link starts one ordinary download after conversion. With **Ask where to save
+each file before downloading** enabled in Chrome Settings → Downloads, Chrome
+opens its own save window. Otherwise it may save to Downloads automatically.
+The site cannot read that preference. The regular URL keeps the immediate picker.
+
 PDF export uses Marked and pdfmake to lay out selectable text, headings,
 lists, links, quotes, code and tables on A4 pages. Image references use
 their alt text so conversion works without fetching external content.

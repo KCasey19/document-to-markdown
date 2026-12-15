@@ -6,6 +6,12 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
   const result = document.querySelector("#result");
   const outputName = document.querySelector("#output-name");
   let resultUrl;
+  // Browser download preferences are private. Only use them on an explicit URL.
+  const browserDownload = new URLSearchParams(location.search).get("save") === "browser";
+  if (browserDownload) {
+    document.querySelector("#save-help").textContent =
+      "Your browser handles saving after conversion. Turn on “Ask where to save each file” in Downloads settings to choose a folder.";
+  }
   const themeButton = document.querySelector("#theme");
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const formats = new Set(input.accept.split(","));
@@ -74,6 +80,22 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     outputName.replaceChildren();
   }
 
+  function createResultLink(filename, blob) {
+    releaseLink();
+    const link = document.createElement("a");
+    resultUrl = URL.createObjectURL(blob);
+    link.href = resultUrl;
+    link.download = filename;
+    link.textContent = filename;
+    outputName.replaceChildren(link);
+    return link;
+  }
+
+  function requestDownload(filename, blob) {
+    createResultLink(filename, blob).click();
+    showStatus("Download requested. Click the filename to try again.");
+  }
+
   async function saveResult(destination, filename, output, blob) {
     let reason = "Save As didn’t open automatically.";
     if (destination) {
@@ -92,13 +114,7 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
 
     // Keep the bytes available for the browser's own Save Link As command.
     // A normal click gives Chrome a fresh user gesture without re-converting.
-    releaseLink();
-    const link = document.createElement("a");
-    resultUrl = URL.createObjectURL(blob);
-    link.href = resultUrl;
-    link.download = filename;
-    link.textContent = filename;
-    outputName.replaceChildren(link);
+    const link = createResultLink(filename, blob);
     const manual = "Right-click (Control-click on Mac) the filename and choose “Save Link As…” to pick a folder.";
     const canRetry = typeof window.showSaveFilePicker === "function";
     showStatus(canRetry ? reason + " Click the filename to retry. " + manual : manual);
@@ -147,7 +163,7 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
         : { label: "Markdown", extension: ".md", mime: "text/markdown" };
       const filename = file.name.slice(0, dot) + output.extension;
       // Request the native picker during the drop/change gesture, before any file reads.
-      const destination = await chooseDestination(filename, output);
+      const destination = browserDownload ? null : await chooseDestination(filename, output);
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
       const blob = toPdf
@@ -158,7 +174,8 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       result.querySelector("summary").textContent = toPdf ? "Preview Markdown source" : "Preview Markdown";
       document.querySelector("#preview").textContent = converted.markdown;
       result.hidden = false;
-      await saveResult(destination, filename, output, blob);
+      if (browserDownload) requestDownload(filename, blob);
+      else await saveResult(destination, filename, output, blob);
     } catch (error) {
       if (error.name === "AbortError") {
         showStatus("Save canceled. Choose a file to try again.");
