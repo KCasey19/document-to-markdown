@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 async function dropFile(page, name = "notes.txt") {
@@ -36,30 +35,89 @@ test("dropping a file opens the save picker without a separate button", async ({
   await expect(body).not.toHaveAttribute("data-downloaded");
 });
 
-for (const [scenario, error] of [["blocked", "SecurityError"], ["unavailable", null]]) {
-  for (const [source, output] of [["notes.txt", "notes.md"], ["notes.md", "notes.pdf"]]) {
-    test(`dropping ${source} downloads ${output} when the picker is ${scenario}`, async ({ page }) => {
-      await page.addInitScript(error => {
-        window.showSaveFilePicker = error
-          ? async () => { throw new DOMException("Activation required", error); }
-          : undefined;
-      }, error);
-      await page.goto("./");
-      const downloading = page.waitForEvent("download", { timeout: 30_000 });
-      await dropFile(page, source);
-      const download = await downloading;
-      expect(download.suggestedFilename()).toBe(output);
-      const bytes = await readFile(await download.path());
-      if (output.endsWith(".pdf")) {
-        expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
-      } else {
-        expect(bytes.toString()).toBe("Save these notes.");
-      }
-      await expect(page.locator("#output-name")).toHaveText(output);
-      await expect(page.getByRole("button", { name: /save|download/i })).toHaveCount(0);
+for (const [source, output, mime] of [
+  ["notes.txt", "notes.md", "text/markdown"],
+  ["notes.md", "notes.pdf", "application/pdf"],
+]) {
+  test(`dropping ${source} waits for a destination when the first picker is blocked`, async ({ page }) => {
+    const downloads = [];
+    page.on("download", download => downloads.push(download));
+    await page.addInitScript(() => {
+      window.requests = [];
+      window.showSaveFilePicker = async options => {
+        window.requests.push(options);
+        if (window.requests.length === 1) throw new DOMException("Click required", "SecurityError");
+        return new Promise(resolve => {
+          window.confirmLocation = () => resolve({
+            name: "chosen-" + options.suggestedName,
+            async createWritable() {
+              return {
+                async write(blob) { window.savedBlob = blob; },
+                async close() {},
+              };
+            },
+          });
+        });
+      };
     });
-  }
+    await page.goto("./");
+    await dropFile(page, source);
+    const prompt = page.getByRole("dialog", { name: /Where would you like to save/ });
+    await expect(prompt).toBeVisible();
+    expect(await page.evaluate(() => window.requests)).toHaveLength(1);
+    await prompt.getByRole("link", { name: output }).click();
+    expect(await page.evaluate(() => window.requests)).toEqual([
+      expect.objectContaining({ suggestedName: output }),
+      expect.objectContaining({ suggestedName: output }),
+    ]);
+    expect(await page.evaluate(() => Boolean(window.savedBlob))).toBe(false);
+    await page.evaluate(() => window.confirmLocation());
+    await expect(prompt).toHaveCount(0);
+    await expect(page.locator("#status")).toHaveText(/saved\.$/);
+    await expect(page.locator("#output-name")).toHaveText("chosen-" + output);
+    expect(await page.evaluate(() => window.savedBlob.type.split(";")[0])).toBe(mime);
+    const prefix = await page.evaluate(() => window.savedBlob.slice(0, 5).text());
+    expect(prefix).toBe(output.endsWith(".pdf") ? "%PDF-" : "Save ");
+    expect(downloads).toHaveLength(0);
+  });
+
+  test(`dropping ${source} asks where to save even without a native picker`, async ({ page }) => {
+    const downloads = [];
+    page.on("download", download => downloads.push(download));
+    await page.addInitScript(() => {
+      window.showSaveFilePicker = undefined;
+      Object.defineProperty(navigator, "canShare", { value: () => false });
+    });
+    await page.goto("./");
+    await dropFile(page, source);
+    const prompt = page.getByRole("dialog");
+    await expect(prompt).toContainText("Save link as");
+    const link = prompt.getByRole("link", { name: output });
+    await expect(link).toHaveAttribute("download", output);
+    await link.click();
+    await prompt.getByRole("button", { name: "Close" }).click();
+    await expect(page.locator("#browse-files")).toBeEnabled();
+    expect(downloads).toHaveLength(0);
+  });
 }
+
+test("a phone can open Save to Files from the prompt after choosing the filename", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.showSaveFilePicker = undefined;
+    Object.defineProperties(navigator, {
+      canShare: { value: () => true },
+      share: { value: async ({ files }) => { window.sharedFile = files[0]; } },
+    });
+  });
+  await page.goto("./");
+  await dropFile(page);
+  const prompt = page.getByRole("dialog");
+  await expect(prompt).toContainText("Save to Files");
+  expect(await page.evaluate(() => Boolean(window.sharedFile))).toBe(false);
+  await prompt.getByRole("link", { name: "notes.md" }).click();
+  await expect(prompt).toHaveCount(0);
+  expect(await page.evaluate(() => window.sharedFile.text())).toBe("Save these notes.");
+});
 
 test("dropping Markdown requests a PDF destination and respects cancellation", async ({ page }) => {
   await page.addInitScript(() => {

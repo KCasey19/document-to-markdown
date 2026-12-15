@@ -45,10 +45,12 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     status.classList.toggle("error", error);
   }
 
+  function supportsSavePicker() {
+    return window.self === window.top && typeof window.showSaveFilePicker === "function";
+  }
+
   async function chooseDestination(filename, output) {
-    if (window.self !== window.top || typeof window.showSaveFilePicker !== "function") {
-      return undefined;
-    }
+    if (!supportsSavePicker()) return undefined;
     try {
       return await window.showSaveFilePicker({
         suggestedName: filename,
@@ -61,18 +63,72 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     }
   }
 
-  function download(blob, filename) {
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.href = url;
+  // Some browsers require a fresh user gesture after a drop. Keep the converted
+  // file available in a modal, so the user can choose a location without re-uploading.
+  async function promptForDestination(blob, filename, output) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "save-location";
+    dialog.setAttribute("aria-labelledby", "save-title");
+    dialog.innerHTML = `
+      <h2 id="save-title">Where would you like to save this file?</h2>
+      <p id="save-instructions" role="status"></p>
+      <a aria-describedby="save-instructions"></a>
+      <form method="dialog"><button>Close</button></form>`;
+    const link = dialog.querySelector("a");
+    const instructions = dialog.querySelector("p");
+    const file = new File([blob], filename, { type: output.mime });
+    const share = { files: [file] };
+    const manual = "Right-click or press and hold the filename, then choose “Save link as…” to select a folder.";
+    let retryPicker = supportsSavePicker();
+    let canShare = typeof navigator.share === "function" && navigator.canShare?.(share);
+    let destination;
+    let busy = false;
+
+    function updateInstructions() {
+      if (retryPicker) instructions.textContent = "Select the filename to open the save dialog.";
+      else if (canShare) instructions.textContent = "Select the filename, then choose Save to Files or a storage app.";
+      else instructions.textContent = manual;
+    }
+
+    link.textContent = filename;
     link.download = filename;
-    document.body.append(link);
+    link.href = URL.createObjectURL(file);
+    link.onclick = async event => {
+      event.preventDefault();
+      if (busy) return;
+      busy = true;
+      try {
+        if (retryPicker) {
+          destination = await chooseDestination(filename, output);
+          if (destination) dialog.close();
+          else retryPicker = false;
+        } else if (canShare) {
+          await navigator.share(share);
+          dialog.close();
+        }
+        updateInstructions();
+      } catch (error) {
+        if (error.name === "AbortError") {
+          showStatus("Save canceled. Choose a file to try again.");
+          dialog.close();
+        } else {
+          canShare = false;
+          instructions.textContent = manual;
+        }
+      } finally {
+        busy = false;
+      }
+    };
+    updateInstructions();
+    document.body.append(dialog);
     try {
-      link.click();
+      const closed = new Promise(resolve => dialog.addEventListener("close", resolve, { once: true }));
+      dialog.showModal();
+      await closed;
+      return destination;
     } finally {
-      link.remove();
-      // Give the browser time to start reading the blob before releasing it.
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      URL.revokeObjectURL(link.href);
+      dialog.remove();
     }
   }
 
@@ -99,7 +155,7 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
         ? { label: "PDF", extension: ".pdf", mime: "application/pdf" }
         : { label: "Markdown", extension: ".md", mime: "text/markdown" };
       const filename = file.name.slice(0, dot) + output.extension;
-      const destination = await chooseDestination(filename, output);
+      let destination = await chooseDestination(filename, output);
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
       const blob = toPdf
@@ -113,9 +169,10 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       result.hidden = false;
 
       if (!destination) {
-        download(blob, filename);
-        showStatus(output.label + " download requested. Check your browser’s downloads.");
-        return;
+        showStatus(output.label + " ready.");
+        destination = await promptForDestination(blob, filename, output);
+        if (!destination) return;
+        document.querySelector("#output-name").textContent = destination.name;
       }
 
       const writable = await destination.createWritable();

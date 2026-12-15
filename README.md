@@ -21,7 +21,7 @@ On Windows, activate the environment with `.venv\Scripts\activate`.
 
 Open http://localhost:3000 and choose or drop a document. The page converts the document automatically. Dark mode is the default. Use the theme button to switch modes.
 
-Choose a destination when prompted. If the browser blocks the save dialog or lacks support for it, the app starts a regular download. Canceling the dialog stops the conversion.
+Choose a destination when prompted. If the browser blocks the save dialog, follow the instructions beside the filename to choose a location. Canceling stops the save.
 
 ## Supported uploads
 
