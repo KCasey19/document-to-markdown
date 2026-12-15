@@ -4,6 +4,8 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
   const fileLabel = document.querySelector("#file-label");
   const status = document.querySelector("#status");
   const result = document.querySelector("#result");
+  const outputName = document.querySelector("#output-name");
+  let resultUrl;
   const themeButton = document.querySelector("#theme");
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const formats = new Set(input.accept.split(","));
@@ -46,9 +48,7 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
   }
 
   async function chooseDestination(filename, output) {
-    if (typeof window.showSaveFilePicker !== "function") {
-      return undefined;
-    }
+    if (typeof window.showSaveFilePicker !== "function") return;
     try {
       return await window.showSaveFilePicker({
         suggestedName: filename,
@@ -56,14 +56,73 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       });
     } catch (error) {
       if (error.name === "AbortError") throw error;
-      // File selection and drop events may lack the activation the picker requires.
-      return undefined;
+      // Some implementations reject file filters. Retry without filters only
+      // for invalid options, never for a permission denial or cancellation.
+      if (error.name === "TypeError") {
+        try {
+          return await window.showSaveFilePicker({ suggestedName: filename });
+        } catch (retryError) {
+          if (retryError.name === "AbortError") throw retryError;
+        }
+      }
     }
+  }
+
+  function releaseLink() {
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+    resultUrl = undefined;
+    outputName.replaceChildren();
+  }
+
+  async function saveResult(destination, filename, output, blob) {
+    let reason = "Save As didn’t open automatically.";
+    if (destination) {
+      try {
+        const writable = await destination.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        releaseLink();
+        outputName.textContent = destination.name;
+        showStatus(output.label + " saved.");
+        return;
+      } catch {
+        reason = "The file couldn’t be written to that location.";
+      }
+    }
+
+    // Keep the bytes available for the browser's own Save Link As command.
+    // A normal click gives Chrome a fresh user gesture without re-converting.
+    releaseLink();
+    const link = document.createElement("a");
+    resultUrl = URL.createObjectURL(blob);
+    link.href = resultUrl;
+    link.download = filename;
+    link.textContent = filename;
+    outputName.replaceChildren(link);
+    const manual = "Right-click (Control-click on Mac) the filename and choose “Save Link As…” to pick a folder.";
+    const canRetry = typeof window.showSaveFilePicker === "function";
+    showStatus(canRetry ? reason + " Click the filename to retry. " + manual : manual);
+    link.addEventListener("click", async event => {
+      event.preventDefault();
+      if (drop.disabled || !canRetry) return;
+      drop.disabled = true;
+      try {
+        const next = await chooseDestination(filename, output);
+        if (next) {
+          await saveResult(next, filename, output, blob);
+        } else {
+          showStatus(manual);
+        }
+      } catch {
+        showStatus("Save canceled. Click the filename to try again.");
+      } finally {
+        drop.disabled = false;
+      }
+    });
   }
 
   async function convertFile(file) {
     if (drop.disabled) return;
-    result.hidden = true;
     const dot = file.name.lastIndexOf(".");
     const extension = dot > 0 ? file.name.slice(dot).toLowerCase() : "";
     if (!formats.has(extension)) {
@@ -75,6 +134,9 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     if (file.size > maxBytes) return showStatus("Choose a file that is 25 MB or smaller.", true);
     if (file.size === 0) return showStatus("This file is empty. Choose another file.", true);
 
+    releaseLink();
+    document.querySelector("#preview").textContent = "";
+    result.hidden = true;
     drop.disabled = true;
     fileLabel.textContent = file.name;
     showStatus("");
@@ -86,9 +148,6 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       const filename = file.name.slice(0, dot) + output.extension;
       // Request the native picker during the drop/change gesture, before any file reads.
       const destination = await chooseDestination(filename, output);
-      if (!destination) {
-        return showStatus("Could not open Save As. Open this site directly in desktop Chrome or Edge and allow file access.", true);
-      }
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
       const blob = toPdf
@@ -97,19 +156,12 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       result.setAttribute("aria-label", "Converted " + output.label);
       result.querySelector("h2").textContent = output.label + " ready";
       result.querySelector("summary").textContent = toPdf ? "Preview Markdown source" : "Preview Markdown";
-      document.querySelector("#output-name").textContent = destination.name;
       document.querySelector("#preview").textContent = converted.markdown;
       result.hidden = false;
-
-      const writable = await destination.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      showStatus(output.label + " saved.");
+      await saveResult(destination, filename, output, blob);
     } catch (error) {
-      if (error.name === "AbortError" && result.hidden) {
+      if (error.name === "AbortError") {
         showStatus("Save canceled. Choose a file to try again.");
-      } else if (!result.hidden) {
-        showStatus("Could not save the file. Choose it again to retry.", true);
       } else {
         if (!error.userMessage) console.error("Conversion failed:", error);
         showStatus(error.userMessage || "The converter could not complete the request. Try again.", true);

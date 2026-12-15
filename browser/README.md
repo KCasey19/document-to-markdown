@@ -2,8 +2,13 @@
 
 The GitHub Pages edition processes [28 supported file types](../README.md#supported-uploads)
 on the device. Select or drop a `.md` or `.markdown` file to create a PDF.
-The browser opens Save As directly on drop or file selection. Use desktop Chrome or Edge with file access allowed. Other uploads produce
-Markdown, including ZIP archives containing Markdown files.
+Other uploads produce Markdown, including ZIP archives containing Markdown files.
+
+The site requests Save As immediately on drop or file selection in desktop Chrome
+and Edge. Canceling stops conversion. If the browser blocks the request, conversion
+still finishes. Click the result filename to retry or Control-click it on Mac
+(right-click on Windows) and choose **Save Link As…**. Save the result before
+starting another conversion or leaving the page.
 
 PDF export uses Marked and pdfmake to lay out selectable text, headings,
 lists, links, quotes, code and tables on A4 pages. Image references use

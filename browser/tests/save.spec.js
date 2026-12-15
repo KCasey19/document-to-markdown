@@ -61,25 +61,90 @@ for (const [input, output, mime] of [
   });
 }
 
-for (const error of ["SecurityError", "NotAllowedError", "AbortError", null]) {
-  test(`drop stops without a popup or download when Save As is ${error || "unavailable"}`, async ({ page }) => {
+for (const error of ["SecurityError", "NotAllowedError", "AbortError", null, "WriteError"]) {
+  test(`drop handles Save As without a popup or download when Save As is ${error || "unavailable"}`, async ({ page }) => {
     const downloads = [];
     page.on("download", download => downloads.push(download));
     await page.addInitScript(error => {
+      if (error === "WriteError") {
+        window.showSaveFilePicker = async () => ({
+          async createWritable() { throw new DOMException("Read-only", "NotAllowedError"); },
+        });
+        return;
+      }
       window.showSaveFilePicker = error
         ? async () => { throw new DOMException("Save failed", error); }
         : undefined;
     }, error);
     await page.goto("./");
     await dropFile(page, "notes.md");
-    const message = error === "AbortError" ? "Save canceled" : "Could not open Save As";
-    await expect(page.locator("#status")).toContainText(message);
-    await expect(page.locator("dialog")).toHaveCount(0);
-    await expect(page.locator("#result")).toBeHidden();
+    await expect(page.locator("dialog, #browser-save")).toHaveCount(0);
+    if (error === "AbortError") {
+      await expect(page.locator("#status")).toContainText("Save canceled");
+      await expect(page.locator("#result")).toBeHidden();
+    } else {
+      const link = page.getByRole("link", { name: "notes.pdf" });
+      await expect(link).toHaveAttribute("download", "notes.pdf");
+      await expect(page.locator("#status")).toContainText("Save Link As");
+      expect(await link.evaluate(async a => (await (await fetch(a.href)).blob()).slice(0, 5).text())).toBe("%PDF-");
+      if (error) await link.click();
+      await expect(link).toBeVisible();
+    }
     await expect(page.locator("#browse-files")).toBeEnabled();
     expect(downloads).toHaveLength(0);
   });
 }
+
+test("a fresh click can save the converted Markdown after a blocked drop and a canceled retry", async ({ page }) => {
+  const downloads = [];
+  page.on("download", download => downloads.push(download));
+  await page.addInitScript(() => {
+    let attempts = 0;
+    window.showSaveFilePicker = async options => {
+      if (++attempts === 1) throw new DOMException("Blocked", "SecurityError");
+      if (attempts === 2) throw new DOMException("Canceled", "AbortError");
+      window.activeRetry = navigator.userActivation.isActive;
+      return {
+        name: options.suggestedName,
+        async createWritable() {
+          return {
+            async write(blob) { window.written = await blob.text(); },
+            async close() {},
+          };
+        },
+      };
+    };
+  });
+  await page.goto("./");
+  await dropFile(page);
+  const link = page.getByRole("link", { name: "notes.md" });
+  await expect(link).toHaveAttribute("download", "notes.md");
+  const url = await link.getAttribute("href");
+  await link.click();
+  await expect(page.locator("#status")).toContainText("Save canceled");
+  await expect(link).toHaveAttribute("href", url);
+  await link.click();
+  await expect(page.locator("#status")).toHaveText("Markdown saved.");
+  expect(await page.evaluate(() => window.activeRetry)).toBe(true);
+  expect(await page.evaluate(() => window.written.trim())).toBe("Save these notes.");
+  await expect(link).toHaveCount(0);
+  expect(downloads).toHaveLength(0);
+});
+
+test("invalid picker filters retry immediately with just the filename", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requests = [];
+    window.showSaveFilePicker = async options => {
+      window.requests.push(options);
+      if (options.types) throw new TypeError("Invalid filter");
+      throw new DOMException("Canceled", "AbortError");
+    };
+  });
+  await page.goto("./");
+  await dropFile(page);
+  await expect(page.locator("#status")).toContainText("Save canceled");
+  expect(await page.evaluate(() => window.requests[1])).toEqual({ suggestedName: "notes.md" });
+});
 
 test("canceling a Markdown save after browsing stops the download", async ({ page }) => {
   await page.addInitScript(() => {
