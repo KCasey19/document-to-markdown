@@ -31,10 +31,26 @@ assets from the same origin. Conversion does not upload files. The app
 accepts files up to 25 MB, photos up to 32 megapixels, and up to 10 scanned
 pages per PDF. OCR automatically chooses a recognition model for each photo
 or scanned page. It supports English alongside Traditional Chinese, Simplified
-Chinese, or Japanese on the same page. For selectable PDFs, the converter uses accessibility tags to recover headings,
-lists and table cells, then uses text positions to join wrapped lines and
-identify repeated centered titles. Complex layouts and missing tags can
-affect the result. Scanned pages use OCR and retain page labels.
+Chinese, or Japanese on the same page.
+
+## PDF layout and text checks
+
+For selectable text, the converter prefers accessibility tags for headings,
+nested lists and tables. It also uses font changes, size, spacing, section
+numbers and indentation to infer structure. It joins wrapped lines and likely
+sentence continuations across page breaks, removes soft hyphens, preserves
+written hyphens and filters repeated headers, footers and page counters.
+Mixed and scanned PDFs keep page labels. OCR text has no reliable font or
+position information, so it stays in its recognized reading order.
+
+For a directly uploaded PDF, **PDF text check** appears below the output
+filename. It counts pages with text, OCR attempts and repeated margin lines
+removed. It flags empty pages, unreadable replacement characters and pages
+where fewer instances of a letter or digit appear after formatting. Counts
+include intentionally removed margin text for comparison. The check stays
+out of the downloaded Markdown. It cannot verify punctuation, reading order,
+OCR accuracy, or text that extraction missed entirely. Review the original
+for important figures, formulas, tables and complex layouts.
 
 ## Develop and test
 

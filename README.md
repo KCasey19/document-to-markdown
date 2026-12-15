@@ -4,6 +4,8 @@
 
 The [browser edition](browser/) accepts 28 file extensions. Upload a Markdown file (`.md` or `.markdown`) to create a PDF. Other files convert to Markdown. Both conversions run on your device. PDF.js and Tesseract.js provide PDF extraction and automatic OCR in English, Traditional Chinese, Simplified Chinese, and Japanese.
 
+For PDF uploads, the browser reconstructs headings, paragraphs and nested lists, filters repeated page headers and footers, and [flags pages to review](browser/README.md#pdf-layout-and-text-checks). The downloaded Markdown stays free of diagnostic messages.
+
 The [MarkItDown server edition](https://document-to-markdown.onrender.com/) is also available.
 
 ## Run the server edition locally

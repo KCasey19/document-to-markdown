@@ -191,3 +191,34 @@ test("paginates multilingual Markdown and uses alt text without fetching images"
   }
   expect(pages.at(-1)).toContain("Endofnotes.");
 });
+
+test("formats an untagged lecture across page breaks and shows a separate PDF text check", async ({ page }) => {
+  const { markdown } = await convertAndSave(page, fixture("./fixtures/lecture.pdf"), "lecture.md");
+  expect(markdown).toContain("# Probability Review\n\n## Chapter 1 Events\n\n### 1.1 Independence");
+  expect(markdown).toContain("observing one does not change");
+  expect(markdown).toContain("1. Define the experiment\n    - Record the sample space\n    - Check the following\n        1. Distinct outcomes\n        2. Consistent labels\n2. Write the equation");
+  expect(markdown).toContain("the total number of possible outcomes in the sample space.");
+  expect(markdown).toContain("Bring a calculator.");
+  expect(markdown).not.toMatch(/Faculty of Statistics|Study notes|Page [12] of 2|PDF text check/);
+  await expect(page.locator("#check-summary")).toHaveText("Text on 2 of 2 pages · 4 repeated margin lines removed");
+  await expect(page.locator("#check-warning")).toBeHidden();
+  await convertAndSave(page, fixture("../../tests/fixtures/sample.txt"), "sample.md");
+  await expect(page.locator("#pdf-check")).toBeHidden();
+});
+
+test("warns when a blank PDF page yields no text after OCR", async ({ page }) => {
+  const { markdown } = await convertAndSave(page, fixture("./fixtures/with-blank.pdf"), "with-blank.md");
+  await expect(page.locator("#check-summary")).toHaveText("Text on 2 of 3 pages · OCR on 1 page");
+  await expect(page.locator("#check-warning")).toHaveText("No body text found on page 2.");
+  expect(markdown).toContain("## Page 1\n\nFirst readable page.");
+  expect(markdown).toContain("## Page 3\n\nLast readable page.");
+  expect(markdown).not.toContain("No body text");
+});
+
+test("includes formatted PDF text inside a ZIP without attaching a single PDF report", async ({ page }) => {
+  const { zipSync } = await import("fflate");
+  const buffer = Buffer.from(zipSync({ "lecture.pdf": await readFile(fixture("./fixtures/lecture.pdf")) }));
+  const { markdown } = await convertAndSave(page, { name: "notes.zip", mimeType: "application/zip", buffer }, "notes.md");
+  expect(markdown).toContain("## File: lecture.pdf\n\n# Probability Review");
+  await expect(page.locator("#pdf-check")).toBeHidden();
+});

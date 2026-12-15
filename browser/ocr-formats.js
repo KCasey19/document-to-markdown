@@ -109,9 +109,9 @@ export async function convertPdf(file, onStatus) {
       onStatus(`Reading PDF page ${pageNumber} of ${pdf.numPages}…`);
       const page = await pdf.getPage(pageNumber);
       try {
-        const blocks = await readPdfPage(page);
-        if (blocks.length) {
-          sections.push({ number: pageNumber, blocks });
+        const section = await readPdfPage(page);
+        if (section.blocks.length) {
+          sections.push(section);
           continue;
         }
         scannedCount++;
@@ -130,7 +130,10 @@ export async function convertPdf(file, onStatus) {
         try {
           await page.render({ canvas, viewport, background: "#fff" }).promise;
           const scannedText = await recognize(worker, canvas);
-          if (scannedText) sections.push({ number: pageNumber, scanned: true, blocks: [{ text: scannedText }] });
+          sections.push({
+            number: pageNumber, scanned: true, source: scannedText,
+            blocks: scannedText ? [{ text: scannedText }] : [],
+          });
         } finally {
           canvas.width = 0;
         }
@@ -139,10 +142,11 @@ export async function convertPdf(file, onStatus) {
       }
     }
 
-    if (!sections.length) {
+    const result = formatPdfPages(sections);
+    if (!result.markdown.trim()) {
       throw conversionError("No text was found in this PDF. Try a clearer scan.");
     }
-    return formatPdfPages(sections);
+    return result;
   } catch (error) {
     if (error.name === "PasswordException") {
       throw conversionError("This PDF is password protected. Open it, save an unlocked copy, and try again.");

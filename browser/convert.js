@@ -54,7 +54,8 @@ async function convertArchive(file, { budget, depth, onStatus }) {
   for (const [name, data] of Object.entries(entries)) {
     onStatus(`Converting ${name} from the ZIP…`);
     const member = new File([data], name.split("/").at(-1));
-    const markdown = await supportedMember(name)(member, { budget, depth: depth + 1, onStatus });
+    const result = await supportedMember(name)(member, { budget, depth: depth + 1, onStatus });
+    const markdown = result.markdown ?? result;
     if (markdown.trim()) sections.push(`## File: ${name}\n\n${markdown}`);
   }
   if (!sections.length) throw conversionError("This ZIP contains no readable files in supported formats.");
@@ -64,7 +65,8 @@ async function convertArchive(file, { budget, depth, onStatus }) {
 export async function convertDocument(file, extension, onStatus) {
   const converter = converters[extension];
   if (!converter) throw conversionError("Choose a supported file type.");
-  const markdown = await converter(file, { budget: freshArchiveBudget(), depth: 0, onStatus });
-  if (!markdown.trim()) throw conversionError("No text or metadata could be extracted from this file.");
-  return { markdown };
+  const result = await converter(file, { budget: freshArchiveBudget(), depth: 0, onStatus });
+  const converted = typeof result === "string" ? { markdown: result } : result;
+  if (!converted.markdown.trim()) throw conversionError("No text or metadata could be extracted from this file.");
+  return converted;
 }
