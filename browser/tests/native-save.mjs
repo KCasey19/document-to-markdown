@@ -58,9 +58,18 @@ try {
     download: { prompt_for_download: true, default_directory: profile },
   }));
   browser = await chromium.launchPersistentContext(profile, {
-    headless: false, acceptDownloads: "internal-browser-default",
+    headless: false,
   });
   const page = await browser.newPage();
+  // The Playwright client configures allowAndName even in persistent contexts.
+  // Reset the default context to Chrome's own handling before dropping a file.
+  const session = await browser.newCDPSession(page);
+  await session.send("Browser.setDownloadBehavior", { behavior: "default" });
+  await page.goto("chrome://settings/downloads");
+  const prompt = await page.evaluate(() => new Promise(resolve => {
+    chrome.settingsPrivate.getPref("download.prompt_for_download", pref => resolve(pref.value));
+  }));
+  expect(prompt).toBe(true);
   await page.goto("http://127.0.0.1:4173/document-to-markdown/?save=browser");
   await dropAndCheckWindow(page, "sample.md");
   await expect(page.locator("#output-name a")).toHaveAttribute("download", "sample.pdf");
