@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
 async function dropFile(page, name = "notes.txt") {
@@ -152,4 +154,64 @@ test("canceling a Markdown save after browsing stops the download", async ({ pag
   await expect(page.locator("#status")).toContainText("Save canceled");
   await expect(page.locator("body")).not.toHaveAttribute("data-downloaded");
   await expect(page.locator("#browse-files")).toBeEnabled();
+});
+
+for (const [input, output] of [["notes.md", "notes.pdf"], ["notes.txt", "notes.md"]]) {
+  test(`browser-managed saving sends ${output} directly to the browser on drop`, async ({ page }) => {
+    await page.addInitScript(() => {
+      window.showSaveFilePicker = () => { window.pickerCalled = true; };
+    });
+    await page.goto("./");
+    const setting = page.getByRole("checkbox", { name: "Use my browser’s download settings" });
+    await expect(setting).not.toBeChecked();
+    await setting.check();
+    await page.reload();
+    await expect(setting).toBeChecked();
+    const downloading = page.waitForEvent("download", { timeout: 30_000 });
+    await dropFile(page, input);
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe(output);
+    const bytes = await readFile(await download.path());
+    expect(bytes.subarray(0, 5).toString()).toBe(output.endsWith(".pdf") ? "%PDF-" : "Save ");
+    await expect(page.locator("dialog")).toHaveCount(0);
+    expect(await page.evaluate(() => window.pickerCalled)).toBeUndefined();
+    await setting.uncheck();
+    await page.reload();
+    await expect(setting).not.toBeChecked();
+  });
+}
+
+test("a trusted desktop drop invokes the native picker during the user gesture", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "Trusted drag events require Chromium's debugging protocol.");
+  const page = await browser.newPage({ isMobile: false, hasTouch: false });
+  try {
+    await page.addInitScript(() => {
+      document.addEventListener("drop", event => { window.trustedDrop = event.isTrusted; }, true);
+      window.showSaveFilePicker = async options => {
+        window.saveRequest = {
+          name: options.suggestedName,
+          active: navigator.userActivation.isActive,
+          trusted: window.trustedDrop,
+        };
+        throw new DOMException("Canceled", "AbortError");
+      };
+    });
+    await page.goto("./");
+    const box = await page.locator("#browse-files").boundingBox();
+    const session = await page.context().newCDPSession(page);
+    const file = fileURLToPath(new URL("../../tests/fixtures/sample.md", import.meta.url));
+    for (const type of ["dragEnter", "dragOver", "drop"]) {
+      await session.send("Input.dispatchDragEvent", {
+        type, x: box.x + 10, y: box.y + 10,
+        data: { items: [], files: [file], dragOperationsMask: 1 },
+      });
+    }
+    await expect(page.locator("#status")).toContainText("Save canceled");
+    expect(await page.evaluate(() => window.saveRequest)).toEqual({
+      name: "sample.pdf", active: true, trusted: true,
+    });
+    await expect(page.locator("dialog")).toHaveCount(0);
+  } finally {
+    await page.close();
+  }
 });

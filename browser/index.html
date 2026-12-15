@@ -26,6 +26,11 @@
           <span class="browse">Browse files</span>
         </button>
         <input id="file" name="file" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.msg,.epub,.zip,.html,.htm,.csv,.txt,.text,.md,.markdown,.json,.jsonl,.xml,.rss,.atom,.ipynb,.jpg,.jpeg,.png,.wav,.mp3,.m4a,.mp4" hidden>
+        <label class="browser-save">
+          <input type="checkbox" id="browser-save" aria-describedby="save-help">
+          Use my browser’s download settings
+        </label>
+        <p id="save-help">For a direct Save As window, first enable “Ask where to save each file” in your browser’s download settings. Otherwise this option saves to Downloads.</p>
         <p class="formats" id="upload-limit">Up to 25 MB per file. Automatic OCR reads English, Traditional Chinese, Simplified Chinese, and Japanese in photos and up to 10 scanned pages per PDF.</p>
       </div>
       <section class="formats" aria-labelledby="formats-title">
@@ -41,7 +46,6 @@
           <div><dt>Audio and video · metadata</dt><dd><code>.wav .mp3 .m4a .mp4</code></dd></div>
         </dl>
       </section>
-      <p id="save-help">Choose a save location for each converted file.</p>
       <p id="status" role="status" hidden></p>
       <section id="result" aria-label="Converted Markdown" hidden>
         <div class="result-heading">

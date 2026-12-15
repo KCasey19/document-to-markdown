@@ -4,6 +4,7 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
   const fileLabel = document.querySelector("#file-label");
   const status = document.querySelector("#status");
   const result = document.querySelector("#result");
+  const browserSave = document.querySelector("#browser-save");
   const themeButton = document.querySelector("#theme");
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const formats = new Set(input.accept.split(","));
@@ -24,10 +25,19 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
   }
 
   try {
+    browserSave.checked = localStorage.getItem("browserSave") === "true";
     if (localStorage.getItem("theme") === "light") setTheme("light");
   } catch {
     // The toggle still works when storage is blocked.
   }
+
+  browserSave.addEventListener("change", () => {
+    try {
+      localStorage.setItem("browserSave", String(browserSave.checked));
+    } catch {
+      // The setting still works for this tab.
+    }
+  });
 
   themeButton.addEventListener("click", () => {
     const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -43,6 +53,21 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     status.hidden = !message;
     status.textContent = message;
     status.classList.toggle("error", error);
+  }
+
+  // Only the browser can apply the user's “Ask where to save” preference.
+  function saveUsingBrowser(blob, filename) {
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    }
   }
 
   function supportsSavePicker() {
@@ -146,6 +171,8 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     if (file.size > maxBytes) return showStatus("Choose a file that is 25 MB or smaller.", true);
     if (file.size === 0) return showStatus("This file is empty. Choose another file.", true);
 
+    const useBrowser = browserSave.checked;
+    browserSave.disabled = true;
     drop.disabled = true;
     fileLabel.textContent = file.name;
     showStatus("");
@@ -155,7 +182,7 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
         ? { label: "PDF", extension: ".pdf", mime: "application/pdf" }
         : { label: "Markdown", extension: ".md", mime: "text/markdown" };
       const filename = file.name.slice(0, dot) + output.extension;
-      let destination = await chooseDestination(filename, output);
+      let destination = useBrowser ? undefined : await chooseDestination(filename, output);
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
       const blob = toPdf
@@ -167,6 +194,12 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       document.querySelector("#output-name").textContent = destination?.name ?? filename;
       document.querySelector("#preview").textContent = converted.markdown;
       result.hidden = false;
+
+      if (useBrowser) {
+        saveUsingBrowser(blob, filename);
+        showStatus(output.label + " sent to your browser for saving.");
+        return;
+      }
 
       if (!destination) {
         showStatus(output.label + " ready.");
@@ -189,6 +222,7 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
         showStatus(error.userMessage || "The converter could not complete the request. Try again.", true);
       }
     } finally {
+      browserSave.disabled = false;
       drop.disabled = false;
       fileLabel.textContent = "Drop a file here";
     }
