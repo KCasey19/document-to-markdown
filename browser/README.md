@@ -2,12 +2,8 @@
 
 The GitHub Pages edition processes [28 supported file types](../README.md#supported-uploads)
 on the device. Select or drop a `.md` or `.markdown` file to create a PDF.
-To use your browser’s own Save As window for each drop, enable “Ask where to save each file” in browser download settings, then check **Use my browser’s download settings** on the converter. The site remembers this choice. With browser prompts off, this mode downloads directly to the default folder.
-
-By default, choose a destination when prompted. If a drop cannot open the native save
-dialog, select the filename in the prompt to retry. Browsers without a
-save picker offer system sharing or the link’s “Save link as…” menu.
-Other uploads produce Markdown, including ZIP archives containing Markdown files.
+The browser opens Save As directly on drop or file selection. Use desktop Chrome or Edge with file access allowed. Other uploads produce
+Markdown, including ZIP archives containing Markdown files.
 
 PDF export uses Marked and pdfmake to lay out selectable text, headings,
 lists, links, quotes, code and tables on A4 pages. Image references use
@@ -41,7 +37,7 @@ npm run preview
 
 Run `npx playwright install chromium webkit` once, then `npm test` after building.
 The browser tests use a GitHub Pages-style URL and check one fixture per
-supported extension, project-relative assets, and local PDF and Markdown saves with explicit destination selection.
+supported extension, project-relative assets, and local PDF and Markdown saves through the browser save dialog.
 
 ## Publish
 

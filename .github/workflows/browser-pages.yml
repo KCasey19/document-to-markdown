@@ -36,6 +36,11 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run build
       - run: npm test
+      - name: Verify native Save As windows on desktop Chromium
+        timeout-minutes: 2
+        run: |
+          sudo apt-get install -y x11-utils
+          xvfb-run -a node tests/native-save.mjs
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

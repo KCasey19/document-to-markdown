@@ -56,23 +56,9 @@ header p { max-width: 32rem; line-height: 1.6; color: var(--muted); }
 }
 .format-list dt { font-weight: 650; }
 .format-list dd { margin: 0; }
-.browser-save { display: flex; align-items: center; gap: .55rem; margin-top: 1rem; cursor: pointer; }
-.browser-save input { margin: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--green); }
-#save-help { margin: .35rem 0 0; }
-.save-location {
-  width: min(26rem, calc(100% - 2rem));
-  padding: 1.4rem;
-  border-radius: 1rem;
-  border: 1px solid var(--border);
-  color: inherit;
-  background: var(--surface);
-}
-.save-location::backdrop { background: rgb(0 0 0 / 55%); }
-.save-location p { color: var(--muted); line-height: 1.5; }
-.save-location a { display: block; padding: .9rem; border-radius: .6rem; background: var(--drop); overflow-wrap: anywhere; }
-.save-location form { margin-top: 1rem; text-align: right; }
-#theme, .save-location button { background: var(--surface); color: var(--green); border: 1px solid var(--border); border-radius: .6rem; padding: .5rem .75rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
-#theme:hover, .save-location button:hover { background: var(--drop-hover); }
+#save-help { margin: .7rem 0 0; }
+#theme { background: var(--surface); color: var(--green); border: 1px solid var(--border); border-radius: .6rem; padding: .5rem .75rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
+#theme:hover { background: var(--drop-hover); }
 .drop:disabled { cursor: wait; opacity: .7; }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 #status { margin: 1rem 0 0; color: var(--green); }

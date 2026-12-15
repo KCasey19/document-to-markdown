@@ -4,7 +4,6 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
   const fileLabel = document.querySelector("#file-label");
   const status = document.querySelector("#status");
   const result = document.querySelector("#result");
-  const browserSave = document.querySelector("#browser-save");
   const themeButton = document.querySelector("#theme");
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const formats = new Set(input.accept.split(","));
@@ -25,19 +24,10 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
   }
 
   try {
-    browserSave.checked = localStorage.getItem("browserSave") === "true";
     if (localStorage.getItem("theme") === "light") setTheme("light");
   } catch {
     // The toggle still works when storage is blocked.
   }
-
-  browserSave.addEventListener("change", () => {
-    try {
-      localStorage.setItem("browserSave", String(browserSave.checked));
-    } catch {
-      // The setting still works for this tab.
-    }
-  });
 
   themeButton.addEventListener("click", () => {
     const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -55,27 +45,10 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     status.classList.toggle("error", error);
   }
 
-  // Only the browser can apply the user's “Ask where to save” preference.
-  function saveUsingBrowser(blob, filename) {
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.href = url;
-    link.download = filename;
-    document.body.append(link);
-    try {
-      link.click();
-    } finally {
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-    }
-  }
-
-  function supportsSavePicker() {
-    return window.self === window.top && typeof window.showSaveFilePicker === "function";
-  }
-
   async function chooseDestination(filename, output) {
-    if (!supportsSavePicker()) return undefined;
+    if (typeof window.showSaveFilePicker !== "function") {
+      return undefined;
+    }
     try {
       return await window.showSaveFilePicker({
         suggestedName: filename,
@@ -85,75 +58,6 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       if (error.name === "AbortError") throw error;
       // File selection and drop events may lack the activation the picker requires.
       return undefined;
-    }
-  }
-
-  // Some browsers require a fresh user gesture after a drop. Keep the converted
-  // file available in a modal, so the user can choose a location without re-uploading.
-  async function promptForDestination(blob, filename, output) {
-    const dialog = document.createElement("dialog");
-    dialog.className = "save-location";
-    dialog.setAttribute("aria-labelledby", "save-title");
-    dialog.innerHTML = `
-      <h2 id="save-title">Where would you like to save this file?</h2>
-      <p id="save-instructions" role="status"></p>
-      <a aria-describedby="save-instructions"></a>
-      <form method="dialog"><button>Close</button></form>`;
-    const link = dialog.querySelector("a");
-    const instructions = dialog.querySelector("p");
-    const file = new File([blob], filename, { type: output.mime });
-    const share = { files: [file] };
-    const manual = "Right-click or press and hold the filename, then choose “Save link as…” to select a folder.";
-    let retryPicker = supportsSavePicker();
-    let canShare = typeof navigator.share === "function" && navigator.canShare?.(share);
-    let destination;
-    let busy = false;
-
-    function updateInstructions() {
-      if (retryPicker) instructions.textContent = "Select the filename to open the save dialog.";
-      else if (canShare) instructions.textContent = "Select the filename, then choose Save to Files or a storage app.";
-      else instructions.textContent = manual;
-    }
-
-    link.textContent = filename;
-    link.download = filename;
-    link.href = URL.createObjectURL(file);
-    link.onclick = async event => {
-      event.preventDefault();
-      if (busy) return;
-      busy = true;
-      try {
-        if (retryPicker) {
-          destination = await chooseDestination(filename, output);
-          if (destination) dialog.close();
-          else retryPicker = false;
-        } else if (canShare) {
-          await navigator.share(share);
-          dialog.close();
-        }
-        updateInstructions();
-      } catch (error) {
-        if (error.name === "AbortError") {
-          showStatus("Save canceled. Choose a file to try again.");
-          dialog.close();
-        } else {
-          canShare = false;
-          instructions.textContent = manual;
-        }
-      } finally {
-        busy = false;
-      }
-    };
-    updateInstructions();
-    document.body.append(dialog);
-    try {
-      const closed = new Promise(resolve => dialog.addEventListener("close", resolve, { once: true }));
-      dialog.showModal();
-      await closed;
-      return destination;
-    } finally {
-      URL.revokeObjectURL(link.href);
-      dialog.remove();
     }
   }
 
@@ -171,8 +75,6 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     if (file.size > maxBytes) return showStatus("Choose a file that is 25 MB or smaller.", true);
     if (file.size === 0) return showStatus("This file is empty. Choose another file.", true);
 
-    const useBrowser = browserSave.checked;
-    browserSave.disabled = true;
     drop.disabled = true;
     fileLabel.textContent = file.name;
     showStatus("");
@@ -182,7 +84,11 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
         ? { label: "PDF", extension: ".pdf", mime: "application/pdf" }
         : { label: "Markdown", extension: ".md", mime: "text/markdown" };
       const filename = file.name.slice(0, dot) + output.extension;
-      let destination = useBrowser ? undefined : await chooseDestination(filename, output);
+      // Request the native picker during the drop/change gesture, before any file reads.
+      const destination = await chooseDestination(filename, output);
+      if (!destination) {
+        return showStatus("Could not open Save As. Open this site directly in desktop Chrome or Edge and allow file access.", true);
+      }
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
       const blob = toPdf
@@ -191,22 +97,9 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       result.setAttribute("aria-label", "Converted " + output.label);
       result.querySelector("h2").textContent = output.label + " ready";
       result.querySelector("summary").textContent = toPdf ? "Preview Markdown source" : "Preview Markdown";
-      document.querySelector("#output-name").textContent = destination?.name ?? filename;
+      document.querySelector("#output-name").textContent = destination.name;
       document.querySelector("#preview").textContent = converted.markdown;
       result.hidden = false;
-
-      if (useBrowser) {
-        saveUsingBrowser(blob, filename);
-        showStatus(output.label + " sent to your browser for saving.");
-        return;
-      }
-
-      if (!destination) {
-        showStatus(output.label + " ready.");
-        destination = await promptForDestination(blob, filename, output);
-        if (!destination) return;
-        document.querySelector("#output-name").textContent = destination.name;
-      }
 
       const writable = await destination.createWritable();
       await writable.write(blob);
@@ -222,7 +115,6 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
         showStatus(error.userMessage || "The converter could not complete the request. Try again.", true);
       }
     } finally {
-      browserSave.disabled = false;
       drop.disabled = false;
       fileLabel.textContent = "Drop a file here";
     }
