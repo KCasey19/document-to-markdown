@@ -2,7 +2,9 @@
 
 The GitHub Pages edition processes [28 supported file types](../README.md#supported-uploads)
 on the device. Select or drop a `.md` or `.markdown` file to create a PDF.
-Choose the destination in the browser’s save dialog. Other uploads produce
+Choose a destination when prompted. The browser downloads the converted
+file automatically if the dialog is unavailable or blocked. Canceling the
+dialog stops the conversion. Other uploads produce
 Markdown, including ZIP archives containing Markdown files.
 
 PDF export uses Marked and pdfmake to lay out selectable text, headings,
@@ -37,7 +39,7 @@ npm run preview
 
 Run `npx playwright install chromium webkit` once, then `npm test` after building.
 The browser tests use a GitHub Pages-style URL and check one fixture per
-supported extension, project-relative assets, and local PDF and Markdown saves through the browser save dialog.
+supported extension, project-relative assets, and local PDF and Markdown saves through both the save dialog and automatic downloads.
 
 ## Publish
 

@@ -19,9 +19,9 @@ waitress-serve --listen=127.0.0.1:3000 app:app
 
 On Windows, activate the environment with `.venv\Scripts\activate`.
 
-Open http://localhost:3000 and choose or drop a document. The page converts and saves the Markdown after you choose a save location. Dark mode is the default. Use the theme button to switch modes.
+Open http://localhost:3000 and choose or drop a document. The page converts the document automatically. Dark mode is the default. Use the theme button to switch modes.
 
-Saving requires the native save dialog. If the browser blocks the dialog or you cancel it, the app skips the download.
+Choose a destination when prompted. If the browser blocks the save dialog or lacks support for it, the app starts a regular download. Canceling the dialog stops the conversion.
 
 ## Supported uploads
 

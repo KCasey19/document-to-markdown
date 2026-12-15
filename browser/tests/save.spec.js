@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 async function dropFile(page, name = "notes.txt") {
@@ -35,29 +36,34 @@ test("dropping a file opens the save picker without a separate button", async ({
   await expect(body).not.toHaveAttribute("data-downloaded");
 });
 
-for (const [scenario, error, message] of [
-  ["blocked", "SecurityError", /Could not open the save dialog/],
-  ["unavailable", null, /Could not open the save dialog/],
-  ["canceled", "AbortError", /Save canceled/],
-]) {
-  test(`dropping a file skips download when the save dialog is ${scenario}`, async ({ page }) => {
-    await page.addInitScript(error => {
-      HTMLAnchorElement.prototype.click = () => { document.body.dataset.downloaded = "true"; };
-      window.showSaveFilePicker = error
-        ? async () => { throw new DOMException("Save dialog failed", error); }
-        : undefined;
-    }, error);
-    await page.goto("./");
-    await dropFile(page);
-    await expect(page.locator("#status")).toHaveText(message);
-    await expect(page.locator("#result")).toBeHidden();
-    await expect(page.getByRole("button", { name: /save|download/i })).toHaveCount(0);
-    await expect(page.locator("body")).not.toHaveAttribute("data-downloaded");
-  });
+for (const [scenario, error] of [["blocked", "SecurityError"], ["unavailable", null]]) {
+  for (const [source, output] of [["notes.txt", "notes.md"], ["notes.md", "notes.pdf"]]) {
+    test(`dropping ${source} downloads ${output} when the picker is ${scenario}`, async ({ page }) => {
+      await page.addInitScript(error => {
+        window.showSaveFilePicker = error
+          ? async () => { throw new DOMException("Activation required", error); }
+          : undefined;
+      }, error);
+      await page.goto("./");
+      const downloading = page.waitForEvent("download", { timeout: 30_000 });
+      await dropFile(page, source);
+      const download = await downloading;
+      expect(download.suggestedFilename()).toBe(output);
+      const bytes = await readFile(await download.path());
+      if (output.endsWith(".pdf")) {
+        expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+      } else {
+        expect(bytes.toString()).toBe("Save these notes.");
+      }
+      await expect(page.locator("#output-name")).toHaveText(output);
+      await expect(page.getByRole("button", { name: /save|download/i })).toHaveCount(0);
+    });
+  }
 }
 
 test("dropping Markdown requests a PDF destination and respects cancellation", async ({ page }) => {
   await page.addInitScript(() => {
+    HTMLAnchorElement.prototype.click = () => { document.body.dataset.downloaded = "true"; };
     window.showSaveFilePicker = async options => {
       window.pickerOptions = options;
       throw new DOMException("Canceled", "AbortError");
@@ -71,4 +77,21 @@ test("dropping Markdown requests a PDF destination and respects cancellation", a
     types: [{ accept: { "application/pdf": [".pdf"] } }],
   });
   await expect(page.locator("#result")).toBeHidden();
+  await expect(page.locator("body")).not.toHaveAttribute("data-downloaded");
+});
+
+test("canceling a Markdown save after browsing stops the download", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLAnchorElement.prototype.click = () => { document.body.dataset.downloaded = "true"; };
+    window.showSaveFilePicker = async () => { throw new DOMException("Canceled", "AbortError"); };
+  });
+  await page.goto("./");
+  const selecting = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: /Browse files/ }).click();
+  await (await selecting).setFiles({
+    name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Save these notes."),
+  });
+  await expect(page.locator("#status")).toContainText("Save canceled");
+  await expect(page.locator("body")).not.toHaveAttribute("data-downloaded");
+  await expect(page.locator("#browse-files")).toBeEnabled();
 });

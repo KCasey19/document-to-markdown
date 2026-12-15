@@ -61,6 +61,21 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
     }
   }
 
+  function download(blob, filename) {
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+      // Give the browser time to start reading the blob before releasing it.
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    }
+  }
+
   async function convertFile(file) {
     if (drop.disabled) return;
     result.hidden = true;
@@ -85,9 +100,6 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
         : { label: "Markdown", extension: ".md", mime: "text/markdown" };
       const filename = file.name.slice(0, dot) + output.extension;
       const destination = await chooseDestination(filename, output);
-      if (!destination) {
-        return showStatus("Could not open the save dialog. Try Browse files or use a browser that supports the save dialog.", true);
-      }
       showStatus("Converting your document…");
       const converted = await convertDocument(file, extension, showStatus);
       const blob = toPdf
@@ -96,9 +108,15 @@ export function initializeConverter(convertDocument, convertMarkdownToPdf) {
       result.setAttribute("aria-label", "Converted " + output.label);
       result.querySelector("h2").textContent = output.label + " ready";
       result.querySelector("summary").textContent = toPdf ? "Preview Markdown source" : "Preview Markdown";
-      document.querySelector("#output-name").textContent = destination.name;
+      document.querySelector("#output-name").textContent = destination?.name ?? filename;
       document.querySelector("#preview").textContent = converted.markdown;
       result.hidden = false;
+
+      if (!destination) {
+        download(blob, filename);
+        showStatus(output.label + " download requested. Check your browser’s downloads.");
+        return;
+      }
 
       const writable = await destination.createWritable();
       await writable.write(blob);
